@@ -1,9 +1,14 @@
 import zipfile
 import os
+import argparse
 
-ANDROID_VERSION = "android-6.0.1"
-AOSP_ROOT = "/home/dirk/FPIIM/"
-TMPBRANCHNAME = "GSB-2017-05"
+args = None
+
+def exec_command(command):
+    if args.quiet:
+        command = "( {command} ) 1>/dev/null 2>/dev/null".format(command=command)
+    return os.system(command)
+    
 
 class BulletinPatch:
     def __init__(self, zipFile, filename):
@@ -11,6 +16,8 @@ class BulletinPatch:
         self.filename = filename
         self.zipFile = zipFile
         self.changeID = self.find_last_changeID()
+        self.path= os.path.join(args.aosp_root,self.project)
+
 
     def __repr__(self):
         return self.filename
@@ -36,41 +43,58 @@ class BulletinPatch:
         for issue in issuelist:
             issuefile = self.zipFile.open(issue)
             for l in issuefile.readlines():
-                tmp_name = "."+ self.filename[7:]
+                tmp_name = self.filename[8:]
                 if tmp_name in l:
-                    res.append("A-"+issue.split("patches/issue-mapping/ANDROID-")[1])
+                    res.append(
+                        "A-" + issue.split("patches/issue-mapping/ANDROID-")[1]
+                    )
             issuefile.close()
         return res
-
-    def handle(self, root):
-        if not self.is_applied_in(root):
-            print("[BE]: {} seems to be not applied.".format(self.filename))
-            if True:
-                self.apply_in(root)
+        
+    def get_description(self):
+        if args.use_a_number:
+            return self.find_issues_for_patch()
         else:
-            print("[BE]: {} already applied.".format(self.filename))
+            return self.filename
 
-    def is_applied_in(self, root):
-        found = os.system('( cd {root}{project} && git log --oneline --grep={changeid} | grep [a-Z] >/dev/null )'.format(root=root, project=self.project, changeid=self.changeID)) == 0
+    def handle(self):
+        if not self.is_applied():
+            print("[BE]: Not yet applied: {}".format(self.get_description()))
+            if args.apply_to_branch != None:
+                self.apply()
+        else:
+            print("[BE]: Already applied: {}".format(self.get_description()))
+
+    def is_applied(self):
+        found = exec_command('( cd {path} && git log --oneline --grep={changeid} | grep [a-Z] >/dev/null )'.format(path=self.path, changeid=self.changeID)) == 0
         return found
 
-    def apply_in(self, root):
+    def rollback(self):
+        print("[BE]:    Roling back... ".format(self.filename))
+        exec_command('( cd {path} && git am --abort && git reset --hard )'.format(path=self.path))
+        exec_command('( cd {path} && git reset --hard )'.format(path=self.path))
+        exec_command('( cd {path} && repo sync .)'.format(path=self.path))
+    
+    def amend(self):
+        print("[BE]: This patch addresses {} ".format(self.find_issues_for_patch()))
+        try:
+            input("Press enter to continue and change the commit message")
+        except:
+            pass
+        os.system('( cd {path} && git commit --amend )'.format(path=self.path, tmpbranchname=args.apply_to_branch))
+    
+    def apply(self):
         self.zipFile.extract(self.filename, "/tmp/")
-        applies = os.system('( cd {root}{project} && repo start {tmpbranchname} . ; git am -3 {filename}  )'.format(root=root, project=self.project, tmpbranchname=TMPBRANCHNAME, filename="/tmp/"+self.filename)) == 0
+        print("[BE]:    Applying {}.".format(self.filename.split('/')[-1]))
+        print("[BE]:      for Project {}.".format(self.project))
+        applies = exec_command('( cd {path} && repo start {tmpbranchname} . ; git am -3 {filename}  )'.format(path=self.path, tmpbranchname=args.apply_to_branch, filename="/tmp/"+self.filename)) == 0
         if not applies:
-            print("[BE]: {} doesnt apply.".format(self.filename))
-            os.system('( cd {root}{project} && git am --abort && git reset --hard )'.format(root=root, project=self.project))
-            os.system('( cd {root}{project} && git reset --hard )'.format(root=root, project=self.project))
-            os.system('( cd {root}{project} && repo sync .)'.format(root=root, project=self.project))
+            print("[BE]:    FAIL: doesn't apply.".format(self.filename))
+            self.rollback()
         else:
-            print("[BE]: {} applies...".format(self.filename))
-            print("[BE]: Issues {} ".format(self.find_issues_for_patch()))
-            try:
-                input("Press enter to continue")
-            except:
-                pass
-            os.system('( cd {root}{project} && git commit --amend )'.format(root=root, project=self.project, tmpbranchname=TMPBRANCHNAME))
-        #   os.system('( cd {root}{project})'.format(root=root, project=self.project, tmpbranchname=TMPBRANCHNAME))
+            print("[BE]:    SUCCESS: applied.".format(self.filename))
+            if not args.skip_amend and not args.dry_run:
+                self.amend()
 
 
 class BulletinZipFile:
@@ -85,10 +109,35 @@ class BulletinZipFile:
         return patches
 
 
-import glob
-for fn in sorted(glob.glob("bulletin_2017_05_preview.zip")):
-    print("\n\n [BE]: {} [BE]:\n".format(fn))
-    bf = BulletinZipFile(fn)
+def make_arg_parser():
+    parser = argparse.ArgumentParser(description='Apply or check for security bulletins.')
+    parser.add_argument('--aosp-root', required=True, type=str, help="Path to AOSP root directory")
+    parser.add_argument('--zipfile', required=True, type=str, help="Path to Security Bulletin zipfile")
+    parser.add_argument('--apply-to-branch', type=str, help="Path to Security Bulletin Zipfile, if this option is set patches will be applied to this branch.")
+    parser.add_argument('--use-a-number', action='store_true', help="Display A-number instead of patch path")
+    parser.add_argument('--dry-run', action='store_true', help="Do rollback after applying the patch")
+    parser.add_argument('--skip-amend', action='store_true', help="Skip amend step")
+    parser.add_argument('--skip-abandon', action='store_true', help="Skip abandoning the target repo branch")
+    parser.add_argument('--quiet', action='store_true', help="Skip abandoning the target repo branch")
+
+    return parser
+
+def handle_zipfile(path_to_zip):
+    bf = BulletinZipFile(path_to_zip)
     patches = bf.getBulletinPatches()
     for i in sorted(patches, key=lambda x: x.filename):
-        i.handle(AOSP_ROOT)
+        i.handle()
+
+def rollback():
+    print('Abandoning repo branch {}'.format(args.apply_to_branch))
+    exec_command('( cd {root} && repo  abandon {branch_name})'.format(root=args.aosp_root, branch_name=args.apply_to_branch))
+
+if __name__ == "__main__":
+    parser = make_arg_parser()
+    args = parser.parse_args()
+    if args.apply_to_branch != None and not args.skip_abandon:
+        rollback()
+    handle_zipfile(args.zipfile)
+    if args.dry_run:
+        print("Was dry run ...rolling back.")
+        rollback()
