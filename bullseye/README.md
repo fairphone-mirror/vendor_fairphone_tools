@@ -90,29 +90,29 @@ You can also display the A-numbers of the patches using the `--use-a-number `, m
 
 Lets have a look at the June bulletin:
 
-  python bullseye.py --aosp-root /home/dirk/FPIIM  --zipfile bulletin_2017_06_preview.zip                
-  [BE]: Not yet applied: build 0001-DO-NOT-MERGE-Update-Security-String-to-2017.bulletin.patch
-  [BE]: Not yet applied: build 0002-DO-NOT-MERGE-Update-Security-String-to-2017.bulletin.patch
-  [BE]: Not yet applied: external/libavc 0002-Decoder-Fixed-number-of-MB-calculation-for-.bulletin.patch
-  [BE]: Not yet applied: external/libhevc 0001-Check-only-allocated-mv-bufs-for-releasing-.bulletin.patch
-  [BE]: Not yet applied: external/libhevc 0002-Correct-Tiles-rows-and-cols-check.bulletin.patch
-  [BE]: Already applied: external/libhevc 0003-Set-current-slice-ctb-x-and-y-to-fill-prev-.bulletin.patch
-  [BE]: Not yet applied: external/libvpx 0001-Limit-vpx-decoder-to-4K-frames.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0001-DO-NOT-MERGE-Disallow-namespace-nodes-in-XP.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0002-DO-NOT-MERGE-Fix-XPointer-paths-beginning-w.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0003-DO-NOT-MERGE-Apply-upstream-Chromium-patch-.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0004-DO-NOT-MERGE-fix-for-the-XPath-nodeTab-use-.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0005-DO-NOT-MERGE-Heap-buffer-overflow-in-xmlAdd.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0006-DO-NOT-MERGE-Use-correct-limit-for-port-val.bulletin.patch
-  [BE]: Not yet applied: external/libxml2 0007-DO-NOT-MERGE-Add-validation-for-eternal-eni.bulletin.patch
-  [BE]: Not yet applied: external/pdfium 0001-Backport-734d57d5f7842aa7c2c9f36d62131ab4d8.bulletin.patch
-  [BE]: Not yet applied: external/pdfium 0002-Backport-940100c28ae28931722290794889cf84a9.bulletin.patch
-  [BE]: Not yet applied: external/sonivox 0001-Sonivox-sanity-check-headerLength-in-XMF_Re.bulletin.patch
-  [BE]: Not yet applied: frameworks/av 0002-Avoid-crash-for-stss-sync-sample-number-0.bulletin.patch
-  [BE]: Not yet applied: packages/apps/Bluetooth 0001-Prevent-OPP-from-opening-files-that-aren-t-.bulletin.patch
-  [BE]: Not yet applied: packages/apps/Bluetooth 0002-OPP-Restrict-file-based-URI-access-to-exter.bulletin.patch
-  [BE]: Not yet applied: system/bt 0001-Check-LE-advertising-data-length-before-cac.bulletin.patch
-  [BE]: Not yet applied: system/core 0001-Fix-out-of-bound-read-in-libziparchive.bulletin.patch
+    python bullseye.py --aosp-root /home/dirk/FPIIM  --zipfile bulletin_2017_06_preview.zip                
+    [BE]: Not yet applied: build 0001-DO-NOT-MERGE-Update-Security-String-to-2017.bulletin.patch
+    [BE]: Not yet applied: build 0002-DO-NOT-MERGE-Update-Security-String-to-2017.bulletin.patch
+    [BE]: Not yet applied: external/libavc 0002-Decoder-Fixed-number-of-MB-calculation-for-.bulletin.patch
+    [BE]: Not yet applied: external/libhevc 0001-Check-only-allocated-mv-bufs-for-releasing-.bulletin.patch
+    [BE]: Not yet applied: external/libhevc 0002-Correct-Tiles-rows-and-cols-check.bulletin.patch
+    [BE]: Already applied: external/libhevc 0003-Set-current-slice-ctb-x-and-y-to-fill-prev-.bulletin.patch
+    [BE]: Not yet applied: external/libvpx 0001-Limit-vpx-decoder-to-4K-frames.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0001-DO-NOT-MERGE-Disallow-namespace-nodes-in-XP.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0002-DO-NOT-MERGE-Fix-XPointer-paths-beginning-w.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0003-DO-NOT-MERGE-Apply-upstream-Chromium-patch-.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0004-DO-NOT-MERGE-fix-for-the-XPath-nodeTab-use-.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0005-DO-NOT-MERGE-Heap-buffer-overflow-in-xmlAdd.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0006-DO-NOT-MERGE-Use-correct-limit-for-port-val.bulletin.patch
+    [BE]: Not yet applied: external/libxml2 0007-DO-NOT-MERGE-Add-validation-for-eternal-eni.bulletin.patch
+    [BE]: Not yet applied: external/pdfium 0001-Backport-734d57d5f7842aa7c2c9f36d62131ab4d8.bulletin.patch
+    [BE]: Not yet applied: external/pdfium 0002-Backport-940100c28ae28931722290794889cf84a9.bulletin.patch
+    [BE]: Not yet applied: external/sonivox 0001-Sonivox-sanity-check-headerLength-in-XMF_Re.bulletin.patch
+    [BE]: Not yet applied: frameworks/av 0002-Avoid-crash-for-stss-sync-sample-number-0.bulletin.patch
+    [BE]: Not yet applied: packages/apps/Bluetooth 0001-Prevent-OPP-from-opening-files-that-aren-t-.bulletin.patch
+    [BE]: Not yet applied: packages/apps/Bluetooth 0002-OPP-Restrict-file-based-URI-access-to-exter.bulletin.patch
+    [BE]: Not yet applied: system/bt 0001-Check-LE-advertising-data-length-before-cac.bulletin.patch
+    [BE]: Not yet applied: system/core 0001-Fix-out-of-bound-read-in-libziparchive.bulletin.patch
 
 We can see that one patch is already applied:
     
