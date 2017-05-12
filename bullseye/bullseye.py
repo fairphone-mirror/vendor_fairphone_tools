@@ -55,7 +55,7 @@ class BulletinPatch:
         if args.use_a_number:
             return self.find_issues_for_patch()
         else:
-            return self.filename
+            return self.project + ' ' +self.filename.split('/')[-1]
 
     def handle(self):
         if not self.is_applied():
