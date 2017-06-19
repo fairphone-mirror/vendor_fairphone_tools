@@ -8,7 +8,7 @@ def exec_command(command):
     if args.quiet:
         command = "( {command} ) 1>/dev/null 2>/dev/null".format(command=command)
     return os.system(command)
-    
+
 
 class BulletinPatch:
     def __init__(self, zipFile, filename):
@@ -50,7 +50,7 @@ class BulletinPatch:
                     )
             issuefile.close()
         return res
-        
+
     def get_description(self):
         if args.use_a_number:
             return self.find_issues_for_patch()
@@ -74,7 +74,7 @@ class BulletinPatch:
         exec_command('( cd {path} && git am --abort && git reset --hard )'.format(path=self.path))
         exec_command('( cd {path} && git reset --hard )'.format(path=self.path))
         exec_command('( cd {path} && repo sync .)'.format(path=self.path))
-    
+
     def amend(self):
         print("[BE]: This patch addresses {} ".format(self.find_issues_for_patch()))
         try:
@@ -82,7 +82,7 @@ class BulletinPatch:
         except:
             pass
         os.system('( cd {path} && git commit --amend )'.format(path=self.path, tmpbranchname=args.apply_to_branch))
-    
+
     def apply(self):
         self.zipFile.extract(self.filename, "/tmp/")
         print("[BE]:    Applying {}.".format(self.filename.split('/')[-1]))
