@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 import zipfile
 import os
 import argparse
