@@ -3,8 +3,8 @@
 Bullseye operates on security bulleting zip files can check if the patches are already applied, do apply and apply them for you. 
 
     usage: bullseye.py [-h] --aosp-root AOSP_ROOT --zipfile ZIPFILE
-                   [--apply-to-branch APPLY_TO_BRANCH] [--use-a-number]
-                   [--dry-run] [--skip-amend] [--skip-abandon] [--quiet]
+                       [--apply-to-branch APPLY_TO_BRANCH] [--use-a-number]
+                       [--dry-run] [--skip-amend] [--skip-abandon] [--quiet]
 
     Apply or check for security bulletins.
 
@@ -20,7 +20,7 @@ Bullseye operates on security bulleting zip files can check if the patches are a
       --dry-run             Do rollback after applying the patch
       --skip-amend          Skip amend step
       --skip-abandon        Skip abandoning the target repo branch
-      --quiet               Skip abandoning the target repo branch
+      --quiet               Be a bit quieter. (Surpress git output)
 
 
 ## Checking if patches are applied
