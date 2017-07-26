@@ -13,7 +13,10 @@ def exec_command(command):
 
 class BulletinPatch:
     def __init__(self, zipFile, filename):
-        self.project = "/".join(filename.split('/')[3:-1])
+        if args.use_old_format:
+            self.project = "/".join(filename.split('/')[2:-1])
+        else:
+            self.project = "/".join(filename.split('/')[3:-1])
         self.filename = filename
         self.zipFile = zipFile
         self.changeID = self.find_last_changeID()
@@ -120,7 +123,7 @@ def make_arg_parser():
     parser.add_argument('--skip-amend', action='store_true', help="Skip amend step")
     parser.add_argument('--skip-abandon', action='store_true', help="Skip abandoning the target repo branch")
     parser.add_argument('--quiet', action='store_true', help="Be a bit quieter. (Surpress git output)")
-
+    parser.add_argument('--use-old-format', action='store_true', help="Use old ZIPfile format")
     return parser
 
 def handle_zipfile(path_to_zip):
