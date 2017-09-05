@@ -3,6 +3,9 @@ import zipfile
 import os
 import argparse
 
+from manifest import AndroidManifest, ProjectNotFoundError
+
+
 args = None
 
 def exec_command(command):
@@ -12,13 +15,19 @@ def exec_command(command):
 
 
 class BulletinPatch:
-    def __init__(self, zipFile, filename):
+    def __init__(self, zipFile, filename, manifest):
         dirs_to_skip = 2 if args.use_old_format else args.ignore_n_leading
-        self.project = "/".join(filename.split('/')[dirs_to_skip:-1])
+        self.aosp_project = "/".join(filename.split('/')[dirs_to_skip:-1])
+
+        if self.aosp_project in manifest.projects:
+            self.project_rel_path = manifest.projects[self.aosp_project]
+            self.project_abs_path = os.path.join(args.aosp_root, self.project_rel_path)
+        else:
+            raise ProjectNotFoundError(self.aosp_project)
+
         self.filename = filename
         self.zipFile = zipFile
         self.changeID = self.find_last_changeID()
-        self.path= os.path.join(args.aosp_root,self.project)
 
 
     def __repr__(self):
@@ -57,7 +66,7 @@ class BulletinPatch:
         if args.use_a_number:
             return self.find_issues_for_patch()
         else:
-            return self.project + ' ' +self.filename.split('/')[-1]
+            return self.aosp_project + ' ' +self.filename.split('/')[-1]
 
     def handle(self):
         if not self.is_applied():
@@ -68,14 +77,14 @@ class BulletinPatch:
             print("[BE]: Already applied: {}".format(self.get_description()))
 
     def is_applied(self):
-        found = exec_command('( cd {path} && git log --oneline --grep={changeid} | grep [a-Z] >/dev/null )'.format(path=self.path, changeid=self.changeID)) == 0
+        found = exec_command('( cd {path} && git log --oneline --grep={changeid} | grep [a-Z] >/dev/null )'.format(path=self.project_abs_path, changeid=self.changeID)) == 0
         return found
 
     def rollback(self):
         print("[BE]:    Roling back... ".format(self.filename))
-        exec_command('( cd {path} && git am --abort && git reset --hard )'.format(path=self.path))
-        exec_command('( cd {path} && git reset --hard )'.format(path=self.path))
-        exec_command('( cd {path} && repo sync .)'.format(path=self.path))
+        exec_command('( cd {path} && git am --abort && git reset --hard )'.format(path=self.project_abs_path))
+        exec_command('( cd {path} && git reset --hard )'.format(path=self.project_abs_path))
+        exec_command('( cd {path} && repo sync .)'.format(path=self.project_abs_path))
 
     def amend(self):
         print("[BE]: This patch addresses {} ".format(self.find_issues_for_patch()))
@@ -83,13 +92,13 @@ class BulletinPatch:
             input("Press enter to continue and change the commit message")
         except:
             pass
-        os.system('( cd {path} && git commit --amend )'.format(path=self.path, tmpbranchname=args.apply_to_branch))
+        os.system('( cd {path} && git commit --amend )'.format(path=self.project_abs_path, tmpbranchname=args.apply_to_branch))
 
     def apply(self):
         self.zipFile.extract(self.filename, "/tmp/")
         print("[BE]:    Applying {}.".format(self.filename.split('/')[-1]))
         print("[BE]:      for Project {}.".format(self.project))
-        applies = exec_command('( cd {path} && repo start {tmpbranchname} . ; git am -3 {filename}  )'.format(path=self.path, tmpbranchname=args.apply_to_branch, filename="/tmp/"+self.filename)) == 0
+        applies = exec_command('( cd {path} && repo start {tmpbranchname} . ; git am -3 {filename}  )'.format(path=self.project_abs_path, tmpbranchname=args.apply_to_branch, filename="/tmp/"+self.filename)) == 0
         if not applies:
             print("[BE]:    FAIL: doesn't apply.".format(self.filename))
             self.rollback()
@@ -100,14 +109,23 @@ class BulletinPatch:
 
 
 class BulletinZipFile:
-    def __init__(self, filename):
+    def __init__(self, filename, manifest):
         self.filename = filename
         self.zipFile  = zipfile.ZipFile(filename)
+        self.manifest = manifest
 
     def getBulletinPatches(self):
-        patchlist = [x for x in self.zipFile.namelist()
-          if "android-{}".format(args.version) in x and ".patch" in x]
-        patches = map(lambda x:BulletinPatch(self.zipFile,x),  patchlist )
+        patches = []
+        for item in self.zipFile.namelist():
+            if "android-{}".format(args.version) in item and ".patch" in item:
+                try:
+                    patches.append(BulletinPatch(
+                        self.zipFile, item, self.manifest))
+                except ProjectNotFoundError as e:
+                    print((
+                        "Project {project} not found in the manifest, ignoring "
+                        "patch {patch}").format(patch=item, project=e.project))
+
         return patches
 
 
@@ -127,8 +145,8 @@ def make_arg_parser():
     parser.add_argument('--version', default='7.1.2', help='Android version (e.g. 7.1.2).')
     return parser
 
-def handle_zipfile(path_to_zip):
-    bf = BulletinZipFile(path_to_zip)
+def handle_zipfile(path_to_zip, manifest):
+    bf = BulletinZipFile(path_to_zip, manifest)
     patches = bf.getBulletinPatches()
     for i in sorted(patches, key=lambda x: x.filename):
         i.handle()
@@ -140,9 +158,10 @@ def rollback():
 if __name__ == "__main__":
     parser = make_arg_parser()
     args = parser.parse_args()
+    manifest = AndroidManifest(os.path.join(args.aosp_root, ".repo", "manifest.xml"))
     if args.apply_to_branch != None and not args.skip_abandon:
         rollback()
-    handle_zipfile(args.zipfile)
+    handle_zipfile(args.zipfile, manifest)
     if args.dry_run:
         print("Was dry run ...rolling back.")
         rollback()
