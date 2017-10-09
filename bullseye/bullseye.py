@@ -121,9 +121,9 @@ def make_arg_parser():
     parser.add_argument('--skip-amend', action='store_true', help="Skip amend step")
     parser.add_argument('--skip-abandon', action='store_true', help="Skip abandoning the target repo branch")
     parser.add_argument('--quiet', action='store_true', help="Be a bit quieter. (Surpress git output)")
-    parser.add_argument('--use-old-format', action='store_true', help="Use old ZIPfile format")
+    parser.add_argument('--use-old-format', action='store_true', help="Use old ZIPfile format. Equivalent to `--ignore-n-leading 2`.")
     parser.add_argument('--ignore-n-leading', type=int, default=3,
-            help="Number of leading slashes to ignore from path of patches in ZIP file.")
+            help="Number of leading slashes to ignore from path of patches in ZIP file. Default: 3.")
     return parser
 
 def handle_zipfile(path_to_zip):
