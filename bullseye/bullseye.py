@@ -117,7 +117,7 @@ def make_arg_parser():
     parser = argparse.ArgumentParser(description='Apply or check for security bulletins.')
     parser.add_argument('--aosp-root', required=True, type=str, help="Path to AOSP root directory")
     parser.add_argument('--zipfile', required=True, type=str, help="Path to Security Bulletin zipfile")
-    parser.add_argument('--apply-to-branch', type=str, help="Path to Security Bulletin Zipfile, if this option is set patches will be applied to this branch.")
+    parser.add_argument('--apply-to-branch', type=str, help="Branch to apply patches to, if this option is set patches will be applied to this branch. WARNING: This branch will abandoned if it exists already.")
     parser.add_argument('--use-a-number', action='store_true', help="Display A-number instead of patch path")
     parser.add_argument('--dry-run', action='store_true', help="Do rollback after applying the patch")
     parser.add_argument('--skip-amend', action='store_true', help="Skip amend step")
