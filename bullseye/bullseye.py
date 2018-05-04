@@ -106,7 +106,7 @@ class BulletinZipFile:
 
     def getBulletinPatches(self):
         patchlist = [x for x in self.zipFile.namelist()
-          if "android-6.0.1" in x and ".patch" in x]
+          if "android-{}".format(args.version) in x and ".patch" in x]
         patches = map(lambda x:BulletinPatch(self.zipFile,x),  patchlist )
         return patches
 
@@ -124,6 +124,7 @@ def make_arg_parser():
     parser.add_argument('--use-old-format', action='store_true', help="Use old ZIPfile format. Equivalent to `--ignore-n-leading 2`.")
     parser.add_argument('--ignore-n-leading', type=int, default=3,
             help="Number of leading slashes to ignore from path of patches in ZIP file. Default: 3.")
+    parser.add_argument('--version', default='7.1.2', help='Android version (e.g. 7.1.2).')
     return parser
 
 def handle_zipfile(path_to_zip):
