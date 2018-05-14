@@ -80,10 +80,14 @@ class BulletinPatch(object):
         return res
 
     def get_description(self):
-        if args.use_a_number:
+        if args.display_all:
+            return '{} {} {}'.format(
+                str(self.find_issues_for_patch()), self.aosp_project,
+                os.path.basename(self.filename))
+        elif args.use_a_number:
             return self.find_issues_for_patch()
         else:
-            return self.aosp_project + ' ' +self.filename.split('/')[-1]
+            return self.aosp_project + ' ' + os.path.basename(self.filename)
 
     def handle(self):
         if not self.is_applied():
@@ -179,6 +183,7 @@ def make_arg_parser():
     parser.add_argument('--zipfile', required=True, type=str, help="Path to Security Bulletin zipfile")
     parser.add_argument('--apply-to-branch', type=str, help="Branch to apply patches to, if this option is set patches will be applied to this branch. WARNING: This branch will abandoned if it exists already.")
     parser.add_argument('--use-a-number', action='store_true', help="Display A-number instead of patch path")
+    parser.add_argument('--display-all', action='store_true', help="Display both the A-number and the patch path")
     parser.add_argument('--dry-run', action='store_true', help="Do rollback after applying the patch")
     parser.add_argument('--skip-amend', action='store_true', help="Skip amend step")
     parser.add_argument('--skip-abandon', action='store_true', help="Skip abandoning the target repo branch")
