@@ -2,8 +2,23 @@
 import zipfile
 import os
 import argparse
+import re
 
 from manifest import AndroidManifest, ProjectNotFoundError
+
+
+# Handle special kernel snippet names before the machine-readable metadata
+# introduced in August 2017. Before that:
+#   - ASB of 2017-05 introduces e.g.:
+#     - ANDROID-32402303
+#     - ANDROID-36000515_1
+#   - ASB of 2017-06 introduces e.g.:
+#     - ANDROID-35472278_dsx
+#   - ASB of 2017-07 introduces e.g.:
+#     - ANDROID-34620535_kernel3.10
+KERNEL_SNIPPETS_FILENAME_PATTERN = re.compile(
+    r"code_snippets/ANDROID-(?P<android_id>[0-9]+)"
+    r"(_(?P<subpatch>[0-9]+)|_(kernel)?(?P<kernel>[0-9]\.[0-9]+)|(?P<extra>.*))?$")
 
 
 args = None
@@ -14,10 +29,9 @@ def exec_command(command):
     return os.system(command)
 
 
-class BulletinPatch:
+class BulletinPatch(object):
     def __init__(self, zipFile, filename, manifest):
-        dirs_to_skip = 2 if args.use_old_format else args.ignore_n_leading
-        self.aosp_project = "/".join(filename.split('/')[dirs_to_skip:-1])
+        self.aosp_project = self._get_aosp_project(filename)
 
         if self.aosp_project in manifest.projects:
             self.project_rel_path = manifest.projects[self.aosp_project]
@@ -29,9 +43,12 @@ class BulletinPatch:
         self.zipFile = zipFile
         self.changeID = self.find_last_changeID()
 
-
     def __repr__(self):
         return self.filename
+
+    def _get_aosp_project(self, filename):
+        dirs_to_skip = 2 if args.use_old_format else args.ignore_n_leading
+        return "/".join(filename.split('/')[dirs_to_skip:-1])
 
     def find_last_changeID(self):
         """
@@ -108,6 +125,24 @@ class BulletinPatch:
                 self.amend()
 
 
+class KernelPatch(BulletinPatch):
+    def __init__(self, zipFile, filename, project_paths, android_id, subpatch, kernel, extra):
+        super(KernelPatch, self).__init__(zipFile, filename, project_paths)
+
+        self.android_id = "A-" + android_id
+        self.subpatch = subpatch
+        self.kernel = kernel
+        self.extra = extra
+
+    def _get_aosp_project(self, filename):
+        return "kernel/msm"
+
+    def get_description(self):
+        return "(snippet) " + str(super(KernelPatch, self).get_description())
+
+    def find_issues_for_patch(self):
+        return [self.android_id]
+
 class BulletinZipFile:
     def __init__(self, filename, manifest):
         self.filename = filename
@@ -117,14 +152,23 @@ class BulletinZipFile:
     def getBulletinPatches(self):
         patches = []
         for item in self.zipFile.namelist():
-            if "android-{}".format(args.version) in item and ".patch" in item:
-                try:
-                    patches.append(BulletinPatch(
-                        self.zipFile, item, self.manifest))
-                except ProjectNotFoundError as e:
-                    print((
-                        "Project {project} not found in the manifest, ignoring "
-                        "patch {patch}").format(patch=item, project=e.project))
+            match = KERNEL_SNIPPETS_FILENAME_PATTERN.search(item)
+            try:
+                if match:
+                    patches.append(KernelPatch(
+                        self.zipFile, item, self.manifest,
+                        match.group("android_id"), match.group("subpatch"),
+                        match.group("kernel"), match.group("extra")))
+                elif (
+                    "android-{}".format(args.version) in item
+                    and ".patch" in item
+                ):
+                    patches.append(BulletinPatch(self.zipFile, item,
+                        self.manifest))
+            except ProjectNotFoundError as e:
+                print((
+                    "Project {project} not found in the manifest, ignoring "
+                    "patch {patch}").format(patch=item, project=e.project))
 
         return patches
 
