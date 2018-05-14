@@ -156,15 +156,17 @@ class BulletinZipFile:
     def getBulletinPatches(self):
         patches = []
         for item in self.zipFile.namelist():
-            match = KERNEL_SNIPPETS_FILENAME_PATTERN.search(item)
             try:
-                if match:
-                    patches.append(KernelPatch(
-                        self.zipFile, item, self.manifest,
-                        match.group("android_id"), match.group("subpatch"),
-                        match.group("kernel"), match.group("extra")))
-                elif (
-                    "android-{}".format(args.version) in item
+                if not args.skip_snippets:
+                    match = KERNEL_SNIPPETS_FILENAME_PATTERN.search(item)
+                    if match:
+                        patches.append(KernelPatch(
+                            self.zipFile, item, self.manifest,
+                            match.group("android_id"), match.group("subpatch"),
+                            match.group("kernel"), match.group("extra")))
+                if (
+                    not args.skip_patches
+                    and "android-{}".format(args.version) in item
                     and ".patch" in item
                 ):
                     patches.append(BulletinPatch(self.zipFile, item,
@@ -187,6 +189,8 @@ def make_arg_parser():
     parser.add_argument('--dry-run', action='store_true', help="Do rollback after applying the patch")
     parser.add_argument('--skip-amend', action='store_true', help="Skip amend step")
     parser.add_argument('--skip-abandon', action='store_true', help="Skip abandoning the target repo branch")
+    parser.add_argument('--skip-patches', action='store_true', help="Skip the bulletin patches")
+    parser.add_argument('--skip-snippets', action='store_true', help="Skip the bulletin code snippets (kernel)")
     parser.add_argument('--quiet', action='store_true', help="Be a bit quieter. (Surpress git output)")
     parser.add_argument('--use-old-format', action='store_true', help="Use old ZIPfile format. Equivalent to `--ignore-n-leading 2`.")
     parser.add_argument('--ignore-n-leading', type=int, default=3,
