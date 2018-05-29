@@ -1,0 +1,29 @@
+#!/bin/sh
+
+if [ "$#" -ne 1 ]; then
+    echo "Please provide the name of the ota zip. E.g. $0 18.05.4-gms-35c7a2a5-ota.zip"
+    exit 1
+fi
+
+OTA_UPDATE_FILE=$1
+TARGET_DIR=/storage/self/primary/Download
+
+if [ ! -f $OTA_UPDATE_FILE ]; then
+    echo "$OTA_UPDATE_FILE not found"
+    exit 1
+fi
+
+adb wait-for-device
+
+adb push "${OTA_UPDATE_FILE}" "${TARGET_DIR}/"
+
+# The activity was renamed from FairphoneUpdater to UpdaterActivity in v1.39.9
+UPDATER_ACTIVITY=$(adb shell dumpsys package com.fairphone.updater | dos2unix \
+    | grep -A 2 "Base MIME Types:" \
+    | sed -n -e 's/^.*\(com.fairphone.updater\/.*\)$/\1/p' \
+    | awk '{print $1;}')
+
+adb shell am start -a android.intent.action.VIEW \
+    -t application/zip \
+    -c android.intent.category.DEFAULT \
+    -d "file:///${TARGET_DIR}/$(basename ${OTA_UPDATE_FILE})" "$UPDATER_ACTIVITY"
