@@ -5,17 +5,23 @@ if [ "$#" -ne 1 ]; then
     exit 1
 fi
 
-OTA_UPDATE_FILE=$1
+OTA_UPDATE_FILE="$1"
 TARGET_DIR=/storage/self/primary/Download
 
-if [ ! -f $OTA_UPDATE_FILE ]; then
-    echo "$OTA_UPDATE_FILE not found"
+if [ ! -f "${OTA_UPDATE_FILE}" ]; then
+    echo "${OTA_UPDATE_FILE} not found" >&2
     exit 1
 fi
 
+echo "Waiting for device to be available…"
+
 adb wait-for-device
 
+echo "Pushing ${OTA_UPDATE_FILE} to device…"
+
 adb push "${OTA_UPDATE_FILE}" "${TARGET_DIR}/"
+
+echo "Starting the Updater activity…"
 
 # The activity was renamed from FairphoneUpdater to UpdaterActivity in v1.39.9
 UPDATER_ACTIVITY=$(adb shell dumpsys package com.fairphone.updater | dos2unix \
@@ -26,4 +32,4 @@ UPDATER_ACTIVITY=$(adb shell dumpsys package com.fairphone.updater | dos2unix \
 adb shell am start -a android.intent.action.VIEW \
     -t application/zip \
     -c android.intent.category.DEFAULT \
-    -d "file:///${TARGET_DIR}/$(basename ${OTA_UPDATE_FILE})" "$UPDATER_ACTIVITY"
+    -d "file:///${TARGET_DIR}/$(basename ${OTA_UPDATE_FILE})" "${UPDATER_ACTIVITY}"
