@@ -1,35 +1,78 @@
 #!/bin/sh
 
-if [ "$#" -ne 1 ]; then
-    echo "Please provide the name of the ota zip. E.g. $0 18.05.4-gms-35c7a2a5-ota.zip"
+usage() {
+    cat <<heredoc
+Usage: $0 [-h] [-s SERIAL] OTA_FILE
+Copy an OTA update file to a device
+
+Options:
+    -h, --help          Print this help message.
+    -s, --serial        Specify a target device based on its adb serial number.
+heredoc
+}
+
+ADB_ARGUMENTS=
+LOG_PREFIX=
+TARGET_DIR=/storage/self/primary/Download
+
+log() {
+    echo "${LOG_PREFIX}$*"
+}
+
+while [ $# -gt 1 ]; do
+    case "$1" in
+        -s|--serial)
+            if [ $# -lt 2 ]; then
+                echo "Missing device serial number" >&2
+                usage >&2
+                exit 1
+            fi
+            ADB_ARGUMENTS="${ADB_ARGUMENTS} -s $2"
+            LOG_PREFIX="[$2] "
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "Unknown option $*" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [ $# -ne 1 ]; then
+    echo "Missing OTA update file." >&2
+    usage >&2
     exit 1
 fi
 
 OTA_UPDATE_FILE="$1"
-TARGET_DIR=/storage/self/primary/Download
 
 if [ ! -f "${OTA_UPDATE_FILE}" ]; then
     echo "${OTA_UPDATE_FILE} not found" >&2
     exit 1
 fi
 
-echo "Waiting for device to be available…"
+log "Waiting for device to be available…"
 
-adb wait-for-device
+adb ${ADB_ARGUMENTS} wait-for-device
 
-echo "Pushing ${OTA_UPDATE_FILE} to device…"
+log "Pushing ${OTA_UPDATE_FILE} to device…"
 
-adb push "${OTA_UPDATE_FILE}" "${TARGET_DIR}/"
+adb ${ADB_ARGUMENTS} push "${OTA_UPDATE_FILE}" "${TARGET_DIR}/"
 
-echo "Starting the Updater activity…"
+log "Starting the Updater activity…"
 
 # The activity was renamed from FairphoneUpdater to UpdaterActivity in v1.39.9
-UPDATER_ACTIVITY=$(adb shell dumpsys package com.fairphone.updater | dos2unix \
+UPDATER_ACTIVITY=$(adb ${ADB_ARGUMENTS} shell dumpsys package com.fairphone.updater | dos2unix \
     | grep -A 2 "Base MIME Types:" \
     | sed -n -e 's/^.*\(com.fairphone.updater\/.*\)$/\1/p' \
     | awk '{print $1;}')
 
-adb shell am start -a android.intent.action.VIEW \
+adb ${ADB_ARGUMENTS} shell am start -a android.intent.action.VIEW \
     -t application/zip \
     -c android.intent.category.DEFAULT \
     -d "file:///${TARGET_DIR}/$(basename ${OTA_UPDATE_FILE})" "${UPDATER_ACTIVITY}"
