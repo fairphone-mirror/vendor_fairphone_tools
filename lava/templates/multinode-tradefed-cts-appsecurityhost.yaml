@@ -1,0 +1,10 @@
+{#
+ # LAVA template definition to run the AppSecurityHost CTS module on a DUT.
+ #
+ # Template parameters:
+ #  - build: The software build, e.g. "18.09.0-gms-0638cf82".
+ #  - version: The CTS version, e.g. "7.1_r20".
+ #}
+{% extends "multinode-tradefed-xts.yaml" %}
+{% set suite = "CTS" %}
+{% set job = {"command": "run cts --disable-reboot --include-filter CtsAppSecurityHostTestCases", "retry_command": "run cts --disable-reboot", "timeout": 24, "tags": ["fp2_0", "cts-dualsim", "microsd"], "name_extra": "-AppSecurityHost"} %}

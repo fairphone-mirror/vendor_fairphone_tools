@@ -1,0 +1,10 @@
+{#
+ # LAVA template definition to run all other CTS modules on three DUTs.
+ #
+ # Template parameters:
+ #  - build: The software build, e.g. "18.09.0-gms-0638cf82".
+ #  - version: The CTS version, e.g. "7.1_r20".
+ #}
+{% extends "multinode-tradefed-xts.yaml" %}
+{% set suite = "CTS" %}
+{% set job = {"command": "run cts --disable-reboot --exclude-filter CtsAppSecurityHostTestCases --exclude-filter CtsDeqpTestCases --exclude-filter CtsMediaTestCases --exclude-filter CtsNetTestCases", "retry_command": "run cts --disable-reboot", "timeout": 48, "tags": ["fp2_0", "cts-dualsim", "microsd"], "worker": {"amount": 2}, "name_extra": "-excluding-AppSecurityHost-Deqp-Media-Net"} %}

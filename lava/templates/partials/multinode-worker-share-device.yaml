@@ -1,0 +1,58 @@
+- test:
+    namespace: tlxc
+    role:
+    - worker
+    timeout:
+      minutes: 5
+    definitions:
+    - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+      from: git
+      path: automated/android/wait-single-network-connected.yaml
+      branch: staging/fp
+      name: wait-single-network-connected
+
+- test:
+    namespace: tlxc
+    role:
+    - worker
+    timeout:
+      minutes: 15
+    definitions:
+    - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+      from: git
+      path: automated/android/multinode/share-local-device-over-adb-tcpip.yaml
+      branch: staging/fp
+      name: share-local-device-over-adb-tcpip
+      params:
+        TIMEOUT_SECS: "600"
+
+- test:
+    namespace: tlxc
+    role:
+    - worker
+    timeout:
+      hours: {{ job.timeout }}
+    definitions:
+    - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+      from: git
+      path: automated/android/multinode/wait-and-keep-local-device-accessible.yaml
+      branch: staging/fp
+      name: wait-and-keep-local-device-accessible
+      params:
+        # The sum of these timeouts must be smaller than the lava-multinode timeout for the master.
+        BOOT_TIMEOUT_SECS: "480"
+        NETWORK_TIMEOUT_SECS: "300"
+        ADB_CONNECT_TEST_TIMEOUT_SECS: "60"
+
+- test:
+    namespace: tlxc
+    role:
+    - worker
+    timeout:
+      minutes: 15
+    definitions:
+    - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+      from: git
+      path: automated/android/multinode/wait-for-release-and-reset.yaml
+      branch: staging/fp
+      name: wait-for-release-and-reset

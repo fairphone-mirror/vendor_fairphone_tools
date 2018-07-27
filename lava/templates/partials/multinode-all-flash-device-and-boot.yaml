@@ -1,0 +1,57 @@
+- deploy:
+    namespace: droid
+    to: fastboot
+    role:
+    - master
+    - worker
+    timeout:
+      minutes: 30
+    images:
+      rpm:
+        url: file:///opt/fairphone/fp2/rel/FP2-gms-18.03.1-manual/images/rpm.mbn
+      sbl1:
+        url: file:///opt/fairphone/fp2/rel/FP2-gms-18.03.1-manual/images/sbl1.mbn
+      tz:
+        url: file:///opt/fairphone/fp2/rel/FP2-gms-18.03.1-manual/images/tz.mbn
+      modem:
+        url: file:///opt/fairphone/fp2/rel/FP2-gms-18.03.1-manual/images/NON-HLOS.bin
+      splash:
+        url: file:///opt/fairphone/fp2/rel/FP2-gms-18.03.1-manual/images/splash.img
+      aboot:
+        url: file:///opt/fairphone/fp2/rel/FP2-gms-18.03.1-manual/images/emmc_appsboot.mbn
+      boot:
+        url: file:///opt/fairphone/fp2/rel/{{ build }}-img/boot.img.xz
+        compression: xz
+      recovery:
+        url: file:///opt/fairphone/fp2/rel/{{ build }}-img/recovery.img.xz
+        compression: xz
+      system:
+        url: file:///opt/fairphone/fp2/rel/{{ build }}-img/system.img.xz
+        compression: xz
+      userdata:
+        url: file:///opt/fairphone/fp2/dev/userdata-cts-prepared_user_based-on-18.05.8.img.xz
+        compression: xz
+    os: debian
+
+- boot:
+    namespace: droid
+    role:
+    - master
+    - worker
+    timeout:
+      minutes: 10
+    method: fastboot
+
+- test:
+    namespace: tlxc
+    role:
+    - master
+    - worker
+    timeout:
+      minutes: 20
+    definitions:
+    - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+      from: git
+      path: automated/android/wait-single-boot-completed.yaml
+      branch: staging/fp
+      name: wait-single-boot-completed

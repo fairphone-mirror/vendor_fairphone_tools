@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+
+# Copyright 2018 Fairphone B.V.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+"""Generate LAVA job definitions to test a software build."""
+
+import argparse
+from pathlib import Path
+import sys
+from typing import List
+
+from jinja2 import Environment, FileSystemLoader
+
+
+class TestSuite:
+    """A test suite to be run in LAVA.
+
+    Attributes:
+        name: The test suite name.
+        version: The test suite version.
+        archive: The absolute path to the test suite archive.
+        templates: the test suite templates.
+    """
+
+    def __init__(self, name: str, version: str, archive: str, templates: str):
+        self.name = name
+        self.version = version
+        self.archive = archive
+        self.templates = templates
+
+
+TEST_SUITES = {
+    "cts": TestSuite(
+        "CTS",
+        "7.1_r20",
+        "http://172.16.17.10:8080/android/cts/android-cts-7.1_r20-linux_x86-arm.zip",
+        [
+            "multinode-tradefed-cts-appsecurityhost.yaml",
+            "multinode-tradefed-cts-deqp.yaml",
+            "multinode-tradefed-cts-media.yaml",
+            "multinode-tradefed-cts-net.yaml",
+            "multinode-tradefed-cts-others.yaml",
+        ],
+    )
+}
+
+
+def select_suites(names: List[str]) -> List[TestSuite]:
+    """Select the test suites matching the given names.
+
+    Arguments:
+        names: A list of suite names.
+
+    Returns:
+        The list of TestSuite which names match the given names.
+    """
+    matching_suites = []
+
+    for suite_name in names:
+        suite_name = suite_name.lower()
+        if suite_name in TEST_SUITES:
+            matching_suites.append(TEST_SUITES[suite_name])
+        else:
+            print(
+                "Ignoring unknown suite name `{}`.".format(suite_name),
+                file=sys.stderr,
+            )
+
+    return matching_suites
+
+
+def generate_jobs(
+    working_dir: Path, output_dir: Path, suites: List[TestSuite], build: str
+):
+    """Generate the job definitions.
+
+    Arguments:
+        working_dir: The working directory containing the templates.
+        output_dir: The directory to write the jobs definitions to.
+        suites: The list of test suites to generate templates for.
+        build: The software build.
+    """
+    env = Environment(
+        trim_blocks=True,
+        lstrip_blocks=True,
+        loader=FileSystemLoader(str(working_dir / "templates")),
+    )
+
+    try:
+        if not output_dir.is_dir():
+            output_dir.mkdir(parents=True)
+    except FileExistsError:
+        sys.exit("The output directory already exists, but is not a directory.")
+
+    for suite in suites:
+        for filename in suite.templates:
+            template = env.get_template(filename)
+            output_file = output_dir / filename
+            with open(str(output_file), "w") as out:
+                out.write(
+                    template.render(
+                        build=build,
+                        suite=suite.name,
+                        version=suite.version,
+                        archive=suite.archive,
+                    )
+                )
+
+
+def define_cmdline_arguments():
+    """Define the command line arguments.
+
+    Returns:
+        The command line argument parser for this script.
+    """
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "-s",
+        "--suites",
+        type=str,
+        help=(
+            "A comma-separated list of the TradeFed test suites to generate"
+            'template for, e.g. "cts". Accepts "cts", or the default value '
+            '"all".'
+        ),
+    )
+    parser.add_argument(
+        "build",
+        type=str,
+        help='The software build, e.g. "18.09.0-gms-0638cf82".',
+    )
+    parser.add_argument(
+        "-o",
+        "--output-directory",
+        type=str,
+        default=".",
+        dest="output_directory",
+        help=(
+            "The directory to write the job definitions to. Defaults to the"
+            "current directory."
+        ),
+    )
+    return parser
+
+
+if __name__ == "__main__":
+    parser = define_cmdline_arguments()
+    args = parser.parse_args()
+    if not args.suites or args.suites == "all":
+        suites = TEST_SUITES.values()
+    else:
+        suites = select_suites(args.suites.split(","))
+
+    generate_jobs(
+        Path(sys.path[0]), Path(args.output_directory), suites, args.build
+    )

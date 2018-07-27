@@ -1,0 +1,10 @@
+{#
+ # LAVA template definition to run CTS on multiple DUTs.
+ #
+ # Template parameters:
+ #  - build: The software build, e.g. "18.09.0-gms-0638cf82".
+ #  - version: The CTS version, e.g. "7.1_r20".
+ #}
+{% extends "multinode-tradefed-xts.yaml" %}
+{% set suite = "CTS" %}
+{% set job = {"command": "run cts --disable-reboot", "retry_command": "run cts --disable-reboot", "timeout": 48, "tags": ["fp2_0", "cts-dualsim", "microsd"], "worker": {"amount": 2}} %}

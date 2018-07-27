@@ -1,0 +1,12 @@
+- test:
+    namespace: tlxc
+    role:
+    - master
+    timeout:
+      minutes: 10
+    definitions:
+    - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+      from: git
+      path: automated/android/multinode/release-remote-adb-tcpip-devices.yaml
+      branch: staging/fp
+      name: release-remote-adb-tcpip-devices

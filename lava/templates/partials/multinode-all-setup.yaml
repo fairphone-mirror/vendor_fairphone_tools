@@ -1,0 +1,82 @@
+- deploy:
+    namespace: tlxc
+    to: lxc
+    os: debian
+    role:
+    - master
+    - worker
+    timeout:
+      minutes: 10
+    packages:
+    - adb
+    - fastboot
+    - unzip
+    - wget
+    - zip
+
+- boot:
+    namespace: tlxc
+    role:
+    - master
+    - worker
+    prompts:
+    - 'root@(.*):/#'
+    timeout:
+      minutes: 5
+    method: lxc
+
+- test:
+    namespace: tlxc
+    name: lxc-deploy-adb-keys
+    role:
+    - master
+    - worker
+    timeout:
+      minutes: 5
+    definitions:
+    - repository:
+        metadata:
+          format: Lava-Test Test Definition 1.0
+          name: lxc-deploy-adb-keys
+          description: "Deploy adb key to the container. The key should be authorized in your DUT/build."
+        run:
+          steps:
+          - adb kill-server -f || true
+          - lava-test-case adb-stopped --shell ! pgrep adb
+          - mkdir -p /root/.android
+          - ln -s /root/.android /.android
+          - |
+            echo "-----BEGIN PRIVATE KEY-----
+            MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDE8MaIirTAV9jz
+            /hjKyVDWTBKfZLyoZDB8to1eZCDQp+ibwnSeDtzef+8hfSefivMeVlZtJcxANei5
+            S/dyvptJuwBOnXp9ZalYzcLgb9FLevs+5+dSe5Whjg5WWA5+3ibzhllDr/+9NS5e
+            1B558yYs5hQTVqjy209vPWMSKQvx1VSHL1X3rtSjDDzsjyY/dZ11gFmtF8XGE/M+
+            usvTejaVUmNqicKONLu3ByErSsA0ZAgdCS65f38BSziOedrOZ4WxPNGjn8QyYRz2
+            tqaEtAoCtNNaxQsaqz7PrIrSx+qN5LxmRa7S5QFWrelVNyyAN0wBB9Ilm9iXFAwK
+            zoWXkyBnAgMBAAECggEAE9quOS+6nzV8AsUYHMGE68XJjtYqCtPm63u/7scrY725
+            vpIxDYo0DB5brkWey//HGMTde6121PZaWuvkq2W55An9Mu+/XIr2MqSzw8qiD/j7
+            AVGByZf58sqOeXfxJishRCXENAW3Q4zr+tVpqSOxMo+TcIupBqrDbFSE+1y1/pA0
+            5quMfqE+Z0HUPYjTeESTGacfmFoT8dG42So4EMCfbChQpZlVS0pg5yjv5slC5QlV
+            p8Uuyvuk9O3qdgIGlN7YeOP041jR9DMqJS8ruW/22RnjbV0V3SQLcfewVnQ3IWxP
+            5eyKLTT8mTZD/LXU1xy0ZglizfvTxyVUAVlbXBEOwQKBgQDmS3eRkkYl2CM+nz8r
+            5HCZsbYlA7XIcZw1RdmghvcCttyXEDLWvrstEXqCVsCE6iR7qNTUABluHeKBkfMR
+            O7OXbIfy3Ck2Hh1V1Py7HkfVFKgpaQ5Ldd+Gtea5YK0rJk8XlQFLduLVJlpTvVGl
+            x5gezFt5u/xCA8RyVRIJwrFWRwKBgQDa7DsS2fgpLJ7Z+3AZT4KUKk4g/6VR6wz4
+            BO1djffI77Zveu0lhNx4YpnelFSKehd1Kb1NbXoPx/szhYQrJDgfGXy8FsoBAFgl
+            MgbCCKD4BHSP73JaCniLvDGtZ9qZXooVt2f0KnvYVUHoeUFB3s4UQ0oDHdlUg2HE
+            Th0DY+FU4QKBgQCMo7Peo7zRKcDEYo46qOSXB+9bhXuDcNZbtk+keCfrcW8flhXm
+            DU7TxCPT61ThFvi2yDFJUtI07G1CgbY2ZQZVSENx7kAAu71giJTbVS+7EkVsHKtN
+            LCwY4YeI2GCIxHlyxl2nD3CRiT2KfEibfFwLGvQWUNZKHnDe/dLpQQv5ywKBgE2g
+            7MWfgw7eoql7LmHbPttZMQEkhbPJnHyqCp1dBRs8XT2kokjmluMdW6CAioXcC0th
+            dJ3rDxhfemTnmFlP65KjkAaGMjUusRLnbVwKgUHRGqAbcToacmpiXl81717pFh/j
+            PDppgibQ/KD5tjksT3kB71GxmOoN+HIKnOEh3rohAoGBAM3hWN3nIE5rvtqZl+Ya
+            PyHueT+wiRN8JJ3hrbnZb+FS8GHHCNt/kX5j/YojLngn+uso3p88bsbng3WZbZu5
+            mYQI2yd8kjHY4XZ3s9yL0vax+N9s1B8Gm6pMNeFRaH3EXrDZ7qKJ0YDj5IkbQ7jN
+            2L/TX7EnL+yyT97UhPl/zO6G
+            -----END PRIVATE KEY-----" > /root/.android/adbkey
+          - echo "QAAAAKkE8q5nIJOXhc4KDBSX2Jsl0gcBTDeALDdV6a1WAeXSrkVmvOSN6sfSiqzPPqsaC8Va07QCCrSEprb2HGEyxJ+j0TyxhWfO2nmOOEsBf3+5LgkdCGQ0wEorIQe3uzSOwolqY1KVNnrTy7o+8xPGxRetWYB1nXU/Jo/sPAyj1K73VS+HVNXxCykSYz1vT9vyqFYTFOYsJvN5HtReLjW9/69DWYbzJt5+DlhWDo6hlXtS5+c++3pL0W/gws1YqWV9ep1OALtJm75y90u56DVAzCVtVlYe84qfJ30h73/e3A6edMKb6KfQIGRejbZ8MGSovGSfEkzWUMnKGP7z2FfAtIqIxvDE/eXXcGpC5R6UqHpYh7uvtLABpdWx7tmi47Z2gIehlJlEu5TYz/UbCxRd9PXt1H+QRWYA9bEhzBTV3XjLzUZB6ZVtzNTpzRYVfftxZ7rcjUNnX36u4SidSKokMwEb9h+f9XeArg+kMUZSUaHQf3XKn7qkQ5ViDTf3+1mjizgGWizqdUzjLfm07ZD05IfAfjdgBZSdAhSrXMvC3LpFHo3JIB/HwDbBbdQngLzAwi513E1mTCPNKGqwWYO/AJruAHZ6XG8RQQYHIWprotqyngp5XLI8QEvjFax/bWsCKBg+qB1MOs9UcfmLhaqOZMRZFu9ewUIng52krp1Nw59+5jwDRwEAAQA=" > /root/.android/adbkey.pub
+          - adb start-server
+          - lava-test-case adb-list-devices --shell adb devices -l
+      from: inline
+      name: lxc-deploy-adb-keys
+      path: inline/lxc-deploy-adb-keys.yaml
