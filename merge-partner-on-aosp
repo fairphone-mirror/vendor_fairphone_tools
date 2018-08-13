@@ -1,0 +1,168 @@
+#!/bin/sh
+
+# There are only a limited amount of valid situations:
+# 1- The project is not pointing to AOSP, ignore it;
+# 2- The AOSP-Partner reference did not move from the AOSP reference;
+# 3- The AOSP-Partner reference is a direct child of the AOSP reference, the
+#    project can be fast-forwarded to it;
+# 4- The AOSP-Partner reference is *not* a direct child of the AOSP reference,
+#    the AOSP-Partner has to be merged in and the new commit submitted for
+#    review.
+
+# The latest AOSP reference we want to merge on top of
+AOSP_REF=${AOSP_REF:-android-7.1.2_r36}
+# The latest AOSP-Partner reference we want to merge
+AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
+# Current Security Patch Level from the AOSP-Partner reference
+AOSP_PARTNER_SPL=${AOSP_PARTNER_SPL:-2018-05-05}
+
+AOSP_BASE_URL=https://android.googlesource.com
+AOSP_PARTNER_BASE_URL=https://partner-android.googlesource.com
+
+CAF_REF=${CAF_REF:-LA.UM.5.8.r1-02900-8x98.0}
+INTEGRATION_BRANCH=${INTEGRATION_BRANCH:-int/n/fp2}
+
+PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
+
+
+# Merge or fast-forward the AOSP-Partner reference on HEAD
+# A fast-forward is directly push to the origin while a merge commit is sent
+# for review.
+merge_aosp_partner_on_head() {
+    head_commit=$(git rev-parse HEAD)
+    if git merge-base --is-ancestor HEAD ${AOSP_PARTNER_REF}; then
+        echo "INFO: Fast-forwarding to the AOSP-Partner ref.…"
+        git merge --quiet --ff HEAD ${AOSP_PARTNER_REF}
+        if test $? -ne 0; then
+            echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})."
+            exit 1
+        elif test 1 -eq ${PUSH_TO_REMOTE}; then
+            echo "INFO: Updating the remote…"
+            git push --quiet origin HEAD:${INTEGRATION_BRANCH}
+            if test $? -ne 0; then
+                echo "ERROR: Could not push the merged HEAD to the remote (${INTEGRATION_BRANCH})."
+                exit 1
+            fi
+        else
+            echo "INFO: Rolling back to the previous ref.…"
+            # Abandon the change
+            git checkout --quiet ${head_commit}
+        fi
+    else
+        # And now try to merge!
+        echo "INFO: Merging the latest AOSP-Partner ref. (${AOSP_PARTNER_REF})…"
+        git merge --quiet -m "Merge the ${AOSP_PARTNER_SPL} SPL branch from AOSP-Partner" --log --no-ff ${AOSP_PARTNER_REF}
+        if test $? -ne 0; then
+            echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})."
+            exit 1
+        elif test 1 -eq ${PUSH_TO_REMOTE}; then
+            # Amend the commit message to get the Change-Id line
+            gitdir=$(git rev-parse --git-dir)
+            scp -p -P 29418 $(whoami)@review.fairphone.software:hooks/commit-msg ${gitdir}/hooks/
+            git commit --quiet --amend --no-edit
+            echo "INFO: Pushing for review…"
+            git push --quiet origin HEAD:refs/for/${INTEGRATION_BRANCH}
+            if test $? -ne 0; then
+                echo "ERROR: Could not push the merged HEAD to the remote (${INTEGRATION_BRANCH})."
+                exit 1
+            fi
+        else
+            echo "INFO: Rolling back to the previous ref. (abandoning $(git rev-parse HEAD))…"
+            # Abandon the change
+            git checkout --quiet ${head_commit}
+        fi
+    fi
+}
+
+
+is_shallow=0
+
+head_commit=$(git rev-parse HEAD)
+aosp_ref_commit=$(git rev-parse --quiet --verify "${AOSP_REF}^{commit}")
+aosp_partner_ref_commit=$(git rev-parse --quiet --verify "remotes/aosp-partner/${AOSP_PARTNER_REF}^{commit}")
+integration_branch_commit=$(git rev-parse --quiet --verify "remotes/origin/${INTEGRATION_BRANCH}")
+
+# Make sure we are on the integration branch
+if test "_${head_commit}" != "_${integration_branch_commit}"; then
+    # If we are pointing to CAF, ignore the project.
+    if test "_${head_commit}" = "_$(git rev-parse --quiet --verify "${CAF_REF}^{commit}")"; then
+        echo "INFO: Pointing to the CAF ref., ignoring project."; exit 0
+    else
+        echo "ERROR: HEAD is not pointing to the integration branch (${INTEGRATION_BRANCH})."; exit 1
+    fi
+fi
+# Make sure we are aware of the latest AOSP reference
+if test -z "${aosp_ref_commit}"; then
+    # If the project is a prebuilt one, we might have a shallow checkout.
+    # Double check the reference from the remote.
+    git fetch --no-tags --quiet origin ${AOSP_REF}
+    aosp_ref_commit=$(git rev-parse --quiet --verify 'FETCH_HEAD^{commit}')
+    if test -z "${aosp_ref_commit}"; then
+        echo "ERROR: Cannot find the latest AOSP ref. (${AOSP_REF})."; exit 1
+    else
+        is_shallow=1
+        echo "INFO: Current checkout is shallow."
+    fi
+fi
+
+# Fetch the AOSP-Partner reference if needed
+if test -z "${aosp_partner_ref_commit}"; then
+    url=${AOSP_PARTNER_BASE_URL}/${REPO_PROJECT}.git
+    git ls-remote --exit-code ${url} ${AOSP_PARTNER_REF} > /dev/null 2>&1
+    case $? in
+        0)
+            echo "INFO: Fetching AOSP-Partner ref. (${AOSP_PARTNER_REF})…"
+            git remote add aosp-partner ${url} 2> /dev/null || true
+            git fetch --no-tags --quiet aosp-partner ${AOSP_PARTNER_REF}:${AOSP_PARTNER_REF}
+            if test $? -ne 0; then
+                echo "ERROR: Could not fetch ${AOSP_PARTNER_REF} from remote AOSP-Partner."
+                exit 1
+            fi
+            aosp_partner_ref_commit=$(git rev-list -n1 ${AOSP_PARTNER_REF} 2> /dev/null)
+            ;;
+        2)
+            echo "WARNING: Skipping remote AOSP-Partner, ${AOSP_PARTNER_REF} does not exist on remote, ignoring project."; exit 0
+            ;;
+        128)
+            echo "WARNING: Skipping remote AOSP-Partner, ${url} is not a valid remote, ignoring project."; exit 0
+            ;;
+        *)
+            echo "ERROR: Skipping remote AOSP-Partner, could not list ${url}."; exit 1
+            ;;
+    esac
+fi
+
+# Are we currently pointing to the AOSP reference?
+if test "_${head_commit}" = "_${aosp_ref_commit}"; then
+    # Is there something to update?
+    if test "_${aosp_ref_commit}" = "_${aosp_partner_ref_commit}"; then
+        echo "INFO: Currently pointing to the AOSP-Partner ref. (which is also the AOSP ref.)."
+    else
+        # Let's merge!
+        merge_aosp_partner_on_head
+    fi
+else
+    # Why are not pointing to the AOSP reference?
+
+    if test "_${head_commit}" = "_${aosp_partner_ref_commit}"; then
+        # 1- Because we could fast-forward to the AOSP-Partner reference
+        echo "INFO: Currently pointing to the AOSP-Partner ref."
+    elif test 0 -eq ${is_shallow} \
+            -a "_${head_commit}" = "_$(git rev-list --quiet --merges -1 HEAD)" \
+            -a "_${aosp_ref_commit}" = "_$(git rev-parse --quiet --verify 'HEAD^1')" \
+            -a "_${aosp_partner_ref_commit}" = "_$(git rev-parse --quiet --verify 'HEAD^2')"; then
+        #2- Because we already merged the AOSP-Partner reference
+        echo "INFO: Already merged the AOSP-Partner ref. on the AOSP ref."
+    elif test 1 -eq ${is_shallow}; then
+        echo "WARNING: Shallow checkout, could not check if we merged the AOSP-Partner ref."
+    else
+        echo "WARNING: Unexpected case, ignoring. (Looks like we are not tracking AOSP.)"
+    fi
+fi
+
+# echo "INFO: Cleaning up…"
+# git show-ref --hash --heads ${AOSP_PARTNER_REF} > /dev/null && \
+#       git branch -d ${AOSP_PARTNER_REF}
+# git show-ref --hash --tags ${AOSP_PARTNER_REF} > /dev/null && \
+#       git tag -d ${AOSP_PARTNER_REF}
+# git remote remove aosp-partner
