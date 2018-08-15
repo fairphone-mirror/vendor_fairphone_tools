@@ -79,7 +79,7 @@ is_shallow=0
 
 head_commit=$(git rev-parse HEAD)
 aosp_ref_commit=$(git rev-parse --quiet --verify "${AOSP_REF}^{commit}")
-aosp_partner_ref_commit=$(git rev-parse --quiet --verify "remotes/aosp-partner/${AOSP_PARTNER_REF}^{commit}")
+aosp_partner_ref_commit=$(git rev-parse --quiet --verify "remotes/origin/${AOSP_PARTNER_REF}^{commit}")
 integration_branch_commit=$(git rev-parse --quiet --verify "remotes/origin/${INTEGRATION_BRANCH}")
 
 # Make sure we are on the integration branch
@@ -105,32 +105,25 @@ if test -z "${aosp_ref_commit}"; then
     fi
 fi
 
-# Fetch the AOSP-Partner reference if needed
-if test -z "${aosp_partner_ref_commit}"; then
-    url=${AOSP_PARTNER_BASE_URL}/${REPO_PROJECT}.git
-    git ls-remote --exit-code ${url} ${AOSP_PARTNER_REF} > /dev/null 2>&1
-    case $? in
-        0)
-            echo "INFO: Fetching AOSP-Partner ref. (${AOSP_PARTNER_REF})…"
-            git remote add aosp-partner ${url} 2> /dev/null || true
-            git fetch --no-tags --quiet aosp-partner ${AOSP_PARTNER_REF}:${AOSP_PARTNER_REF}
-            if test $? -ne 0; then
-                echo "ERROR: Could not fetch ${AOSP_PARTNER_REF} from remote AOSP-Partner."
-                exit 1
-            fi
-            aosp_partner_ref_commit=$(git rev-list -n1 ${AOSP_PARTNER_REF} 2> /dev/null)
-            ;;
-        2)
-            echo "WARNING: Skipping remote AOSP-Partner, ${AOSP_PARTNER_REF} does not exist on remote, ignoring project."; exit 0
-            ;;
-        128)
-            echo "WARNING: Skipping remote AOSP-Partner, ${url} is not a valid remote, ignoring project."; exit 0
-            ;;
-        *)
-            echo "ERROR: Skipping remote AOSP-Partner, could not list ${url}."; exit 1
-            ;;
-    esac
-fi
+# Check if we have the partner ref in the repository
+git ls-remote --exit-code origin ${AOSP_PARTNER_REF} > /dev/null 2>&1
+case $? in
+    0)
+        echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin (${AOSP_PARTNER_REF})…"
+        git fetch --no-tags --quiet origin ${AOSP_PARTNER_REF}:${AOSP_PARTNER_REF}
+        if test $? -ne 0; then
+            echo "ERROR: Could not fetch the AOSP-Partner ref."
+            exit 1
+        fi
+        aosp_partner_ref_commit=$(git rev-list -n1 ${AOSP_PARTNER_REF} 2> /dev/null)
+        ;;
+    2)
+        echo "WARNING: The AOSP-Partner ref. ${AOSP_PARTNER_REF} does not exist on remote, ignoring project."; exit 0
+        ;;
+    *)
+        echo "ERROR: Could not fetch the AOSP-Partner ref. ${AOSP_PARTNER_REF} from origin."; exit 1
+        ;;
+esac
 
 # Are we currently pointing to the AOSP reference?
 if test "_${head_commit}" = "_${aosp_ref_commit}"; then
