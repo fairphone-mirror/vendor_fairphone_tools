@@ -54,7 +54,13 @@ TEST_SUITES = {
             "multinode-tradefed-cts-net.yaml",
             "multinode-tradefed-cts-others.yaml",
         ],
-    )
+    ),
+    "gts": TestSuite(
+        "GTS",
+        "6.0_r1",
+        "http://172.16.17.10:8080/android/gts/gts-6.0_r1-4868992.zip",
+        ["multinode-tradefed-gts.yaml"],
+    ),
 }
 
 

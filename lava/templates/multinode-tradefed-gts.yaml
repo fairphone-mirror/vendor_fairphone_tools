@@ -1,0 +1,10 @@
+{#
+ # LAVA template definition to run GTS on multiple DUTs.
+ #
+ # Template parameters:
+ #  - build: The software build, e.g. "18.09.0-gms-0638cf82".
+ #  - version: The GTS version, e.g. "6.1_r1".
+ #}
+{% extends "multinode-tradefed-xts.yaml" %}
+{% set suite = "GTS" %}
+{% set job = {"command": "run gts-suite -l debug", "retry_command": "run retry -l debug", "timeout": 24, "tags": ["fp2_0", "sim", "microsd"], "worker": {"amount": 1}, "shards_param": "--shard-count"} %}
