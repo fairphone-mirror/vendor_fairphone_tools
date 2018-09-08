@@ -61,6 +61,12 @@ TEST_SUITES = {
         "http://172.16.17.10:8080/android/gts/gts-6.0_r1-4868992.zip",
         ["multinode-tradefed-gts.yaml"],
     ),
+    "sts": TestSuite(
+        "STS",
+        "7.1.2_201810",
+        "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201810-linux-arm-no-password.zip",
+        ["multinode-tradefed-sts.yaml"],
+    ),
 }
 
 
