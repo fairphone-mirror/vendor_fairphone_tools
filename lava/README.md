@@ -34,3 +34,28 @@ configured per test suite.
     $ . ./.venv/bin/activate
     $ pip install -r requirements.txt
     $ ./generate-lava-jobs --output-directory 18.09.1-jobs 18.09.1-gms-26bdb2b5
+
+## Submitting jobs to LAVA
+
+LAVA implements an [XML-RPC API](https://validation.linaro.org/api/help/) for
+controlling the LAVA scheduler, fetching results and more. `lava-tool` provides
+command line access to many of these API functions, including submitting jobs.
+It is available in the Ubuntu and Debian repositories. Don't use the pip
+version, it has not been maintained for some time. Version 0.24 or later should
+work fine.
+
+    $ apt install lava-tool
+
+Set up lava-tool's access to the API:
+
+1. Assuming your LAVA host address is `https://lavahost/` and your user name is
+    `lavauser`.
+2. Create an API authentication token in LAVA on `https://lavahost/api/tokens/`.
+3. Add an authentication endpoint to lava-tool for your LAVA host. It will
+    prompt you for the access token.
+
+        $ lava-tool auth-add https://lavauser@lavahost/RPC2/
+
+Finally use that endpoint to submit YAML job definitions:
+
+    $ lava-tool submit-job https://lavauser@lavahost/RPC2/ 18.09.1-jobs/multinode-tradefed-cts-appsecurityhost.yaml
