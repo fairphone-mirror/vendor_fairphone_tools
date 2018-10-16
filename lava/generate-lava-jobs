@@ -63,8 +63,8 @@ TEST_SUITES = {
     ),
     "sts": TestSuite(
         "STS",
-        "7.1.2_201810",
-        "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201810-linux-arm-no-password.zip",
+        "7.1.2_201811",
+        "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201811-linux-arm-no-password.zip",
         ["multinode-tradefed-sts.yaml"],
     ),
 }
