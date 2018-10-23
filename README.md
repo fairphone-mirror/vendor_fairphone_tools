@@ -5,6 +5,8 @@ A collection of tools developed at Fairphone related to Android development:
 - Standalone scripts live in `bin`:
   - `fetch-and-push-partner`: a script to fetch the AOSP partner security
     branches in the Android tree and push them to our own repositories.
+  - `fetch-and-push-remote`: a script to fetch remote branches and tags in the
+    Android tree and push them to our own repositories.
   - `merge-partner-on-aosp`: a script to merge the AOSP partner security
     branches in the Android tree.
   - `ota_install`: a script to push an OTA to a device and initiate the update
