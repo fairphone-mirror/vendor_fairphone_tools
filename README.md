@@ -14,6 +14,9 @@ A collection of tools developed at Fairphone related to Android development:
     and apps in Python 3.
 - Installable tools live in their own directory:
   - `lava`: tools to interact with LAVA, the automated testing system.
+  - `jira`: Script to import CSV defined configuration into the Fairphone JIRA
+    instance. The script can create users, groups and components. Run
+    `./import_csv_to_jira.py --help` for details.
 
 See the individual tools help (`--help`) or projects README for installation
 and usage.
