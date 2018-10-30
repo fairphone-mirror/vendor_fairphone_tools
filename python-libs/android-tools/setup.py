@@ -14,6 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+"""The Android tools for Python 3 metadata."""
 
 import setuptools
 
@@ -22,12 +23,18 @@ with open("README.md", "r") as f:
 
 setuptools.setup(
     name="android-tools",
-    version="0",
+    version="0.1",
     author="Fairphone B.V.",
     description=("A support library to work with Android devices and apps"),
     long_description=LONG_DESCRIPTION,
     long_description_content_type="text/markdown",
-    url="https://code.fairphone.com/gerrit/gitweb?p=vendor/fairphone/tools.git;f=python-libs/android-tools;a=history;hb=HEAD",
+    url=(
+        "https://code.fairphone.com/gerrit/gitweb?"
+        "p=vendor/fairphone/tools.git;"
+        "f=python-libs/android-tools;"
+        "a=history;"
+        "hb=HEAD;"
+    ),
     packages=setuptools.find_packages(),
     python_requires="~=3.6",
     install_requires=["rsa~=4.0", "adb>=1.3.0+git.d9b94b2d"],
@@ -40,7 +47,7 @@ setuptools.setup(
         )
     ],
     classifiers=[
-        "Development Status :: 1 - Planning",
+        "Development Status :: 3 - Alpha",
         "Intended Audience :: Developers",
         "License :: OSI Approved :: Apache Software License",
         "Operating System :: OS Independent",

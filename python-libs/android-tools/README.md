@@ -14,7 +14,9 @@ and works together with them.
 The _Android tools for Python 3_ library can be installed directly from
 the Git repository:
 
-    $ pip install rsa
+    # Install the latest native Python RSA crypto library
+    $ pip install rsa~=4.0
+    # Install the latest library version
     $ pip install --process-dependency-links \
     'git+https://code.fairphone.com/gerrit/vendor/fairphone/tools#subdirectory=python-libs/android-tools&egg=android-tools'
 
@@ -22,6 +24,8 @@ It requires:
 * Python 3.6
 * The Android SDK Platform Tools 24 (Android app support)
 * The [libusb-1.0](https://libusb.info/) library (Android devices support)
+* One of the Python [RSA library](https://stuvel.eu/rsa) or the (compiled)
+  [M2Crypto library](https://gitlab.com/m2crypto/m2crypto)
 
 ## Development
 
@@ -40,3 +44,14 @@ the simple versioning scheme: "major.minor[.patch]".
 
 The project is made available under the terms of the Apache 2.0 license.
 See [LICENSE](LICENSE) for details.
+
+## Release notes
+
+### 0.1
+
+Initial release:
+
+* Introduce support class for Android apps (`android_tools.App`);
+* Introduce support class for Android devices (`android_tools.Device`);
+* Introduce wrappers for `aapt`, `adb`, and `fastboot` that must be
+  installed on the host.
