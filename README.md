@@ -9,7 +9,9 @@ A collection of tools developed at Fairphone related to Android development:
     branches in the Android tree.
   - `ota_install`: a script to push an OTA to a device and initiate the update
     process with the Fairphone Updater.
-- Installable libraries live in their own directory within `<language>-libs`
+- Installable libraries live in their own directory within `<language>-libs`:
+  - `python-libs/android-tools`: A support library to work with Android devices
+    and apps in Python 3.
 - Installable tools live in their own directory:
   - `lava`: tools to interact with LAVA, the automated testing system.
 
