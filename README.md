@@ -1,26 +1,37 @@
-# Fairphone tools
+# Fairphone Android tools
 
 A collection of tools developed at Fairphone related to Android development:
 
-- `lava/`: tools to interact with LAVA, the automated testing system.
-- scripts in the root directory:
+- Standalone scripts live in `bin`:
   - `fetch-and-push-partner`: a script to fetch the AOSP partner security
     branches in the Android tree and push them to our own repositories.
   - `merge-partner-on-aosp`: a script to merge the AOSP partner security
     branches in the Android tree.
   - `ota_install`: a script to push an OTA to a device and initiate the update
     process with the Fairphone Updater.
+- Installable libraries live in their own directory within `<language>-libs`
+- Installable tools live in their own directory:
+  - `lava`: tools to interact with LAVA, the automated testing system.
+
+See the individual tools help (`--help`) or projects README for installation
+and usage.
+
+TODO: Migrate the LAVA tools in `lava` to an installable Python package.
 
 
 ## Developing
 
-Code style, linters, and formatters must be used before submitting any new tool.
+Code style, linters, and formatters must be used before submitting any new tool
+or patchset. Maximal line lengths are fixed to 80 characters.
 
-Within a Python 3.6 environment:
+Install the selected toolset within a Python 3.6 (virtual) environment:
 
-    $ pip install -r requirements-dev.txt
+    $ pip3 install -r requirements-dev.txt
 
-### Bash/Shell
+We detail below the recommendations (read: requirements) per language and how
+to run the tools in a standalone fashion.
+
+### Bash/Shell (.sh)
 
 *Note:* Portable shell scripts are favoured over Bash scripts.
 
@@ -29,11 +40,23 @@ checker recommends.
 
     $ bashate --verbose <file>
 
-### Python
+### Python (.py)
 
-*Note:* Python 3 is favoured over Python 2.
+*Note:* Python 3.6 is the current development choice.
 
-Let the [Black formatter](https://black.readthedocs.io) craft Python source for
-you.
+Let [Black](https://black.readthedocs.io) format Python files for you.
 
-    $ black -l 80 --verbose <file>
+    $ black <file>
+
+Trust that the linting tools ([flake8](http://flake8.pycqa.org/en/latest/) and
+[pylint](https://pylint.readthedocs.io/en/latest/)) know better and follow
+their advice.
+
+    $ flake8 <file>
+    $ pylint <file>
+
+
+## License
+
+The project is made available under the terms of the Apache 2.0
+license. See [LICENSE](LICENSE) for details.

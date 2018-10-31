@@ -1,2 +1,7 @@
 bashate >= 0.6, < 0.7
 black >= 18.6b4, < 19
+flake8 ~= 3.6
+flake8-colors
+flake8-docstrings
+pep8-naming
+pylint ~= 2.1
