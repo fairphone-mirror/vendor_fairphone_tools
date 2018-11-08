@@ -11,6 +11,8 @@ A collection of tools developed at Fairphone related to Android development:
     branches in the Android tree.
   - `ota_install`: a script to push an OTA to a device and initiate the update
     process with the Fairphone Updater.
+  - `store-android-build-keys-in-keystore`: a script to store PKCS8 keys in a
+    JKS keystore suitable for signing apps with gradle.
 - Installable libraries live in their own directory within `<language>-libs`:
   - `python-libs/android-tools`: A support library to work with Android devices
     and apps in Python 3.
