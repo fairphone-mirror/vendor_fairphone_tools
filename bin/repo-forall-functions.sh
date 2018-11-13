@@ -316,6 +316,21 @@ fetch_remote_tag()
 }
 
 
+# Globals:
+#   REPO_RREV
+# Arguments:
+#   None
+# Returns:
+#   None
+remove_shallow_clone()
+{
+    # Update shallow copies if needed
+    if [ -f .git/shallow ] ; then
+        _git_fetch "${REPO_RREV}:${REPO_RREV}"
+    fi
+}
+
+
 # Push a reference to the remote 'fairphone'.
 #
 # If the branch exists both locally and on remote, we default to pushing the

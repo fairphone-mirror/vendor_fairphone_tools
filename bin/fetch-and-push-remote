@@ -209,6 +209,7 @@ _import_new_branch()
     # Push branch to the 'fairphone'
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
+        remove_shallow_clone; \
         push_branch_to_fairphone $2 $2' \
         "${REPO_FORALL_FUNCTIONS}" "${new_branch}"
 }
@@ -258,6 +259,7 @@ _import_new_tag()
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
         git tag $2; \
+        remove_shallow_clone; \
         push_tag_to_fairphone $2;' \
         "${REPO_FORALL_FUNCTIONS}" "${new_tag}"
 }
