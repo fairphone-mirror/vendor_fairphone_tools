@@ -13,9 +13,6 @@
 # limitations under the License.
 #
 
-set -u
-set -e
-
 # repo forall -c environment:
 # pwd is the project's working directory. If the current client is a
 # mirror client, then pwd is the Git repository.
@@ -44,28 +41,23 @@ set -e
 # differentiating trees based on user-specific criteria, or simply
 # annotating tree details.#
 #
+#
+# Globals:
+# SHELL_LIBS
+
+set -e
+
+# Includes:
+. ${SHELL_LIBS}/utils.sh
+
 
 # Environment variables:
-VERBOSE="${VERBOSE:-}" #'set -x'.
+VERBOSE="${VERBOSE:-}"
+DEBUG="${DEBUG:-}"
 DRY_RUN="${DRY_RUN:-}" #'--dry-run'. If set, run ssh/git commands without modify remote.
 
 FAIRPHONE_REMOTE_URL="review.fairphone.software"
 FAIRPHONE_REMOTE_PORT="29418"
-
-
-_error()
-{
-    local color_error='\033[31m'
-    local color_reset='\033[0m'
-    echo "${color_error}$*${color_reset}" >&2
-    exit 1
-}
-
-
-_info()
-{
-    echo "$*"
-}
 
 
 # Check if a reference exists on project remote.
@@ -81,19 +73,20 @@ _remote_ref_exists()
     local ref="$1"
 
     local result=0
-    git ls-remote --exit-code ${REPO_REMOTE} ${ref} > /dev/null 2>&1 || result=$?
+    git ls-remote --exit-code ${REPO_REMOTE} ${ref} > /dev/null 2>&1 \
+        || result=$?
 
     case $result in
         0)
             ;;
         2)
-            _error "${ref} does not exist on remote '${REPO_REMOTE}'"
+            log_e "${ref} does not exist on remote '${REPO_REMOTE}'"
             ;;
         128)
-            _error "${REPO_REMOTE} is not a valid remote"
+            log_e "${REPO_REMOTE} is not a valid remote"
             ;;
         *)
-            _error "[$result]: Unable to 'git ls-remote ${REPO_REMOTE} ${ref}'"
+            log_e "[$result]: Unable to 'git ls-remote ${REPO_REMOTE} ${ref}'"
             ;;
     esac
 
@@ -139,18 +132,19 @@ _git_fetch()
     # Update shallow copies if needed
     local unshallow=
     if [ -f .git/shallow ] ; then
-        _info "Removing shallow clone for ${REPO_PROJECT}"
+        log_i "Removing shallow clone for ${REPO_PROJECT}"
         unshallow="--unshallow"
     fi
 
     local result=0
-    git fetch --no-tags ${unshallow} ${VERBOSE} "${REPO_REMOTE}" "${ref_spec}" || result=$?
+    git fetch --no-tags ${unshallow} ${VERBOSE} "${REPO_REMOTE}" \
+        "${ref_spec}" || result=$?
 
     case $result in
         0)
             ;;
         *)
-            _error "[$result]: Error fetching ${ref_spec} from ${REPO_REMOTE}."
+            log_e "[$result]: Error fetching ${ref_spec} from ${REPO_REMOTE}."
             ;;
     esac
 }
@@ -175,10 +169,11 @@ _git_push()
         0)
             ;;
         128)
-            _error "$(git config --get remote.fairphone.url) is not a valid remote."
+            remote_url="$(git config --get remote.fairphone.url)"
+            log_e "${remote_url} is not a valid remote."
             ;;
         *)
-            _error "[$result]: Error pushing ${ref_spec} to fairphone."
+            log_e "[$result]: Error pushing ${ref_spec} to fairphone."
             ;;
     esac
 }
@@ -196,13 +191,14 @@ _git_push()
 _ssh_gerrit()
 {
     local result=0
-    ssh -p "${FAIRPHONE_REMOTE_PORT}" "${FAIRPHONE_REMOTE_URL}" gerrit $@ || result=$?
+    ssh -p "${FAIRPHONE_REMOTE_PORT}" "${FAIRPHONE_REMOTE_URL}" gerrit $@ \
+        || result=$?
 
     case $result in
         0)
             ;;
         *)
-            _error "[$result]: Error running 'ssh gerrit $@'"
+            log_e "[$result]: Error running 'ssh gerrit $@'"
             ;;
     esac
 
@@ -223,8 +219,9 @@ _ssh_gerrit()
 add_fairphone_remote()
 {
     if [ -z "$(git config --get remote.fairphone.url)" ] ; then
-        _info "Adding remote 'fairphone' to ${REPO_PROJECT}"
-        git remote add fairphone "ssh://${FAIRPHONE_REMOTE_URL}:${FAIRPHONE_REMOTE_PORT}/${REPO_PROJECT}"
+        log_i "Adding remote 'fairphone' to ${REPO_PROJECT}"
+        local gerrit="ssh://${FAIRPHONE_REMOTE_URL}:${FAIRPHONE_REMOTE_PORT}"
+        git remote add fairphone "${gerrit}/${REPO_PROJECT}"
     fi
 }
 
@@ -246,13 +243,14 @@ add_project_to_fairphone_remote()
 
     if [ -z "${DRY_RUN}" ] ; then
         local result=0
-        _ssh_gerrit create-project "${REPO_PROJECT}" -p Marshmallow || result=$?
+        _ssh_gerrit create-project "${REPO_PROJECT}" -p Marshmallow \
+            || result=$?
         if [ $result -eq 0 ] ; then
-            _info " ${REPO_PROJECT} added to ${FAIRPHONE_REMOTE_URL}"
+            log_i " ${REPO_PROJECT} added to ${FAIRPHONE_REMOTE_URL}"
         fi
     else
         # No dry-run options exists for 'gerrit create-project'
-        _info "ssh gerrit create-project ${REPO_PROJECT} -p Marshmallow"
+        log_i "ssh gerrit create-project ${REPO_PROJECT} -p Marshmallow"
     fi
 }
 
@@ -293,9 +291,12 @@ fetch_remote_ref()
 fetch_remote_branch()
 {
     local branch="$1"
-    [ -n "${branch}" ] || _error "Missing branch to fetch"
+    [ -n "${branch}" ] || log_e "Missing branch to fetch"
 
-    fetch_remote_ref "refs/heads/${branch}" "refs/remotes/${REPO_REMOTE}/${branch}"
+    local from_branch="refs/heads/${branch}"
+    local to_branch="refs/remotes/${REPO_REMOTE}/${branch}"
+
+    fetch_remote_ref "${from_branch}" "${to_branch}"
 }
 
 
@@ -310,7 +311,7 @@ fetch_remote_branch()
 fetch_remote_tag()
 {
     local tag="$1"
-    [ -n "${tag}" ] || _error "Missing tag to fetch"
+    [ -n "${tag}" ] || log_e "Missing tag to fetch"
 
     fetch_remote_ref "refs/tags/${tag}" "refs/tags/${tag}"
 }
@@ -348,8 +349,8 @@ push_branch_to_fairphone()
     local branch_src="$1"
     local branch_target="$2"
 
-    [ -n "${branch_src}" ] || _error 'Missing branch parameter'
-    [ -n "${branch_target}" ] || _error 'Missing target branch parameter'
+    [ -n "${branch_src}" ] || log_e 'Missing branch parameter'
+    [ -n "${branch_target}" ] || log_e 'Missing target branch parameter'
 
     local from_ref=
     local to_ref="refs/heads/${branch_target}"
@@ -360,11 +361,12 @@ push_branch_to_fairphone()
         from_ref="refs/heads/${branch_src}"
     else
         result=0
-        _local_ref_exists "refs/remotes/${REPO_REMOTE}/${branch_src}" || result=$?
+        _local_ref_exists "refs/remotes/${REPO_REMOTE}/${branch_src}" \
+            || result=$?
         if [ $result -eq 0 ] ; then
             from_ref="refs/remotes/${REPO_REMOTE}/${branch_src}"
         else
-            _error "Unable to find local branch '${branch_src}' to push."
+            log_e "Unable to find local branch '${branch_src}' to push."
         fi
     fi
 
@@ -385,7 +387,7 @@ push_branch_to_fairphone()
 push_tag_to_fairphone()
 {
     local tag="refs/tags/$1"
-    [ -n "${tag}" ] || _error 'Missing tag parameter'
+    [ -n "${tag}" ] || log_e 'Missing tag parameter'
 
     local result=0
     _local_ref_exists "${tag}" || result $?
@@ -394,5 +396,4 @@ push_tag_to_fairphone()
     fi
 }
 
-
-[ -n "${VERBOSE}" ] && set -x
+[ -n "${DEBUG}" ] && set -x || true

@@ -16,6 +16,8 @@ A collection of tools developed at Fairphone related to Android development:
 - Installable libraries live in their own directory within `<language>-libs`:
   - `python-libs/android-tools`: A support library to work with Android devices
     and apps in Python 3.
+  - `shell-libs`: A collection of shell scripts for handling common shell
+    commands and operations.
 - Installable tools live in their own directory:
   - `lava`: tools to interact with LAVA, the automated testing system.
   - `jira`: Script to import CSV defined configuration into the Fairphone JIRA

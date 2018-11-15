@@ -16,10 +16,15 @@
 #
 #
 # Exported globals:
-# VERBOSE
+# DEBUG
 # DRY_RUN
+# SHELL_LIBS
+# VERBOSE
 
 set -e
+
+export SHELL_LIBS="$(dirname $(readlink -f $0))/../shell-libs"
+. "${SHELL_LIBS}/utils.sh"
 
 _usage() {
     cat <<heredoc
@@ -33,8 +38,8 @@ Usage:
 $0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
 [-rb|--remote-branch REMOTE_BRANCH TARGET_BRANCH] [-nt|--new-tag NEW_TAG]
 [-rt|--remote-tag REMOTE_TAG] [-g|--groups "<group1>,..."]
-[-p|--projects "project1 project2"] [-n|--dry-run] [-v|--verbose]
-[-s|--skip-init] [-h|--help]
+[-p|--projects "project1 project2"] [-d|--debug] [-v|--verbose]
+[-n|--dry-run] [-s|--skip-init] [-h|--help]
 
 
 Options:
@@ -57,7 +62,8 @@ Options:
                                   E.g. -p "cts dalvik"
 --dry-run                       : Run git and ssh commands but do not modify
                                   remote.
--v, --verbose                   : Show commands being run. I.e. set -x
+-d, --debug                     : Show commands being run. I.e. set -x.
+-v, --verbose                   : Show additional logging.
 -s, --skip-init                 : Skip 'repo init' and 'repo sync' commands.
                                   Only set this if you are sure all projects
                                   have been synced and point to the correct
@@ -68,68 +74,6 @@ Examples:
 $0 -m aosp/aosp-9.0.0_r8.xml -rb pie-r2-s1-release aosp/pie-r2-s1-release -rt android-9.0.0_r8
 $0 -m caf/default_LA.UM.7.6.2.r1-03400-89xx.0.xml -nb staging/arima/fp3/p/r0
 heredoc
-}
-
-
-# Echo formatting
-color_error='\033[31m'
-color_bold='\033[1m'
-color_reset='\033[0m'
-color_success='\033[32m'
-
-
-_echo_error()
-{
-    echo "${color_error}ERROR:$*${color_reset}" >&2
-    _usage >&2
-    exit 1
-}
-
-
-_echo_section()
-{
-    echo "\n${color_bold}$*${color_reset}"
-}
-
-
-# Copied from build/envsetup.sh and modified for use with shell
-_gettop()
-{
-    local TOPFILE=build/core/envsetup.mk
-    if [ -n "$TOP" -a -f "$TOP/$TOPFILE" ] ; then
-        # The following circumlocution ensures we remove symlinks from TOP.
-        (cd $TOP; PWD= /bin/pwd)
-    else
-        if [ -f $TOPFILE ] ; then
-            # The following circumlocution (repeated below as well) ensures
-            # that we record the true directory name and not one that is
-            # faked up with symlink names.
-            PWD= /bin/pwd
-        else
-            local HERE=$PWD
-            T=
-            while [ \( ! \( -f $TOPFILE \) \) -a \( $PWD != "/" \) ]; do
-                \cd ..
-                T=`PWD= /bin/pwd -P`
-            done
-            \cd $HERE
-            if [ -f "$T/$TOPFILE" ]; then
-                echo $T
-            fi
-        fi
-    fi
-}
-
-
-# Copied from build/envsetup.sh and modified for use with shell
-_croot()
-{
-    T=$(_gettop)
-    if [ "$T" ]; then
-        \cd $(_gettop)
-    else
-        _echo_error "Couldn't locate the top of the tree."
-    fi
 }
 
 
@@ -151,17 +95,17 @@ _init_projects()
 
     # Manifest must be set and point to a valid file
     if [ -z "${manifest}" ] || [ ! -f ".repo/manifests/${manifest}" ] ; then
-        _echo_error "Cannot find reference remote manifest \
+        log_e "Cannot find reference remote manifest \
             $(pwd)/.repo/manifests/${manifest}"
     fi
 
-    _echo_section "Repo init:"
+    log_bold "Repo init:"
     repo init \
         --manifest-name="${manifest}" \
         --groups="${groups}" \
         --platform="${platform}"
 
-    _echo_section "Repo sync:"
+    log_bold "Repo sync:"
     repo sync --current-branch --detach --no-tags ${REPO_PROJECTS}
 }
 
@@ -178,7 +122,7 @@ repo_forall='repo --no-pager forall --abort-on-errors --verbose'
 #   None
 _prepare_projects()
 {
-    _echo_section "Preparing projects:"
+    log_bold "Preparing projects:"
 
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
@@ -201,7 +145,7 @@ _import_new_branch()
 {
     local new_branch="$1"
 
-    _echo_section "BRANCH: Create and push ${new_branch}:"
+    log_bold "BRANCH: Create and push ${new_branch}:"
 
     # Create the branch
     repo start "${new_branch}" ${REPO_PROJECTS:-"--all"}
@@ -230,7 +174,7 @@ _import_remote_branch()
     local remote_branch="$1"
     local target_branch="$2"
 
-    _echo_section "BRANCH: Fetch ${remote_branch} and push ${target_branch}:"
+    log_bold "BRANCH: Fetch ${remote_branch} and push ${target_branch}:"
 
     # Fetch remote branch and push to 'fairphone'.
     ${repo_forall} $REPO_PROJECTS --command \
@@ -254,7 +198,7 @@ _import_new_tag()
 {
     local new_tag="$1"
 
-    _echo_section "TAG: Create and push ${new_tag}:"
+    log_bold "TAG: Create and push ${new_tag}:"
 
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
@@ -278,7 +222,7 @@ _import_remote_tag()
 {
     local remote_tag="$1"
 
-    _echo_section "TAG: Fetch and push ${remote_tag}:"
+    log_bold "TAG: Fetch and push ${remote_tag}:"
 
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
@@ -352,8 +296,12 @@ while [ $# -gt 0 ]; do
             shift 1
             ;;
         -v|--verbose)
-            set -x
             export VERBOSE="--verbose"
+            shift 1
+            ;;
+        -d|--debug)
+            set -x
+            export DEBUG="true"
             shift 1
             ;;
         -s|--skip-init)
@@ -372,13 +320,14 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-REPO_FORALL_FUNCTIONS="$(dirname $(readlink -f $0))/repo-forall-functions.sh"
+REPO_FORALL_FUNCTIONS="${SHELL_LIBS}/repo-forall-functions.sh"
 if [ ! -f "${REPO_FORALL_FUNCTIONS}" ] ; then
-    _echo_error "Unable to find repo-forall-functions.sh"
+    log_e "Unable to find repo-forall-functions.sh" || _usage >&2
+    exit 1
 fi
 
 # Navigate to the Android's root
-_croot
+croot
 
 # Initialize Android tree
 if [ -z "${SKIP_INIT}" ] ; then
