@@ -7,6 +7,9 @@ A collection of tools developed at Fairphone related to Android development:
     branches in the Android tree and push them to our own repositories.
   - `fetch-and-push-remote`: a script to fetch remote branches and tags in the
     Android tree and push them to our own repositories.
+  - `find-issues`: a script to grep through the logs of external projects to
+    find references for Android Bug IDs, Qcom Create Point issues, CVE numbers
+    etc.
   - `merge-partner-on-aosp`: a script to merge the AOSP partner security
     branches in the Android tree.
   - `ota_install`: a script to push an OTA to a device and initiate the update

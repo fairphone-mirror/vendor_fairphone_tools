@@ -206,6 +206,32 @@ _ssh_gerrit()
 }
 
 
+# Grep all git logs for patterns.
+#
+# Globals:
+#   REPO_PROJECT
+#   REPO_REMOTE
+# Arguments:
+#   List of space separated patterns to grep
+# Returns:
+#   None
+git_grep () {
+    local greps=
+
+    for pattern in $@ ; do
+        greps="${greps} --grep ${pattern}"
+    done
+
+    local oneline="--oneline"
+    if [ -n "${VERBOSE}" ] ; then
+        oneline=
+    fi
+
+    log_bold "[${REPO_REMOTE}] ${REPO_PROJECT}:"
+    git --no-pager log ${oneline} --all ${greps}
+}
+
+
 # Add remote 'fairphone' to project if missing.
 #
 # Globals:
