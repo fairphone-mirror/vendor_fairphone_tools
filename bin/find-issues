@@ -33,7 +33,7 @@ manifest project security branch.
 
 Usage:
 $0 [--patterns "pattern1 pattern2"] [--projects "project1 project2"]
-[-v|--verbose] [-d|--debug] [-h|--help]
+[--update] [-v|--verbose] [-d|--debug] [-h|--help]
 
 Options:
 --patterns "pattern ..."  : Quote enclosed, space separated, list of
@@ -43,6 +43,7 @@ Options:
 --projects "project ..."  : Quote enclosed, space separated, list of
                             projects to `git log --grep` over.
                             E.g. --projects "kernel/caf/msm hardware/qcom/wlan"
+--update                  : Update projects.
 -v, --verbose             : Show additional logging.
 -d, --debug               : Show commands being run. I.e. set -x.
 -h, --help                : Print this help message.
@@ -70,6 +71,10 @@ while [ $# -gt 0 ]; do
             fi
             REPO_PROJECTS="$2"
             shift 2
+            ;;
+        --update)
+            UPDATE="true"
+            shift 1
             ;;
         -v|--verbose)
             export VERBOSE="--verbose"
@@ -101,9 +106,14 @@ fi
 # Navigate to the Android's root
 croot
 
-repo_forall='repo --no-pager forall --abort-on-errors --verbose'
+[ -n "${UPDATE}" ] && repo sync --network-only
 
-${repo_forall} ${REPO_PROJECTS} --command \
-    '. $1; \
-    git_grep $2' \
-    "${REPO_FORALL_FUNCTIONS}" "${PATTERNS}"
+if [ -n "${PATTERNS}" ] ; then
+    repo_forall='repo --no-pager forall --abort-on-errors --verbose'
+
+    ${repo_forall} ${REPO_PROJECTS} --command \
+        '. $1; \
+        git_grep $2' \
+        "${REPO_FORALL_FUNCTIONS}" "${PATTERNS}"
+fi
+
