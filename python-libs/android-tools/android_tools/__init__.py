@@ -20,13 +20,16 @@ Android tools for Python 3, a support library for Android devices and apps.
 Offers an interface that wraps around the Android SDK Platform tools.
 """
 
-from . import app, utils
+from . import app, device, utils
 
 
 # Expose the public API directly within the module
 # pylint: disable=invalid-name, C0103
 
 App = app.App
+
+Device = device.Device
+AppInstallationError = device.AppInstallationError
 
 aapt = utils.aapt
 adb = utils.adb

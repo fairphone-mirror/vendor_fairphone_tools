@@ -14,11 +14,14 @@ and works together with them.
 The _Android tools for Python 3_ library can be installed directly from
 the Git repository:
 
-    pip3 install 'git+https://code.fairphone.com/gerrit/vendor/fairphone/tools#subdirectory=python-libs/android-tools&egg=android-tools'
+    $ pip install rsa
+    $ pip install --process-dependency-links \
+    'git+https://code.fairphone.com/gerrit/vendor/fairphone/tools#subdirectory=python-libs/android-tools&egg=android-tools'
 
 It requires:
 * Python 3.6
-* The Android SDK Platform Tools 24
+* The Android SDK Platform Tools 24 (Android app support)
+* The [libusb-1.0](https://libusb.info/) library (Android devices support)
 
 ## Development
 

@@ -19,6 +19,27 @@
 from pathlib import Path
 import subprocess
 
+from adb.adb_protocol import AuthSigner
+
+
+_ANDROID_KEYS_FROM_USER_HOME = Path.home() / ".android" / "adbkey"
+
+
+def auth_signer_from_user_keys() -> AuthSigner:
+    """Create a new AuthSigner from the user (Android) keys.
+
+    Create an `AuthSigner` from the RSA keys located in the user home directory
+    as per the Android SDK usage. By default, keys are stored as
+    `~/.android/adbkey[.pub]`.
+
+    Returns:
+        A new `AuthSigner` based on the user's (Android) RSA keys.
+
+    """
+    from adb.sign_pythonrsa import PythonRSASigner
+
+    return PythonRSASigner.FromRSAKeyPath(str(_ANDROID_KEYS_FROM_USER_HOME))
+
 
 class CommandError(Exception):
     """A generic representation of a failed command issued against a target."""

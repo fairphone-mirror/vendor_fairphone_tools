@@ -30,6 +30,15 @@ setuptools.setup(
     url="https://code.fairphone.com/gerrit/gitweb?p=vendor/fairphone/tools.git;f=python-libs/android-tools;a=history;hb=HEAD",
     packages=setuptools.find_packages(),
     python_requires="~=3.6",
+    install_requires=["rsa~=4.0", "adb>=1.3.0+git.d9b94b2d"],
+    dependency_links=[
+        (
+            # Freeze the ADB library to the latest working commit (post 1.3.0)
+            "https://github.com/google/python-adb/archive/"
+            "d9b94b2dda555c14674c19806debb8449c0e9652.zip"
+            "#egg=adb-1.3.0+git.d9b94b2d"
+        )
+    ],
     classifiers=[
         "Development Status :: 1 - Planning",
         "Intended Audience :: Developers",
