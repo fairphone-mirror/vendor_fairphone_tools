@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 import zipfile
 import os
 import argparse
@@ -58,15 +58,24 @@ class BulletinPatch(object):
         return "/".join(filename.split("/")[dirs_to_skip:-1])
 
     def find_last_change_id(self):
-        """Find the last mentioned Change-Id in commit."""
+        """Find the Change-Id mentioned last in the patch.
+
+        Returns:
+            The Change-Id identifying the patch, or `None` if none was found.
+
+        """
         change_id = None
-        patchfile = self.zip_file.open(self.filename)
-        for l in patchfile.readlines():
-            if l.startswith("Change-Id"):
-                change_id = l.split()[1]
-            if l.startswith("---"):
-                break
-        patchfile.close()
+        with self.zip_file.open(self.filename) as patchfile:
+            for raw_line in patchfile:
+                # TODO: Currently we actually expect a patch file here, but also
+                # get passed in zipped kernel patch files, which of course can't
+                # be parsed directly. This causes the decoding from bytes to
+                # string to fail, which we ignore for now.
+                line = raw_line.decode("utf-8", errors='ignore')
+                if line.startswith("Change-Id"):
+                    change_id = line.split()[1]
+                if line.startswith("---"):
+                    break
         return change_id
 
     def find_issues_for_patch(self):
@@ -148,10 +157,10 @@ class BulletinPatch(object):
             )
         )
         try:
-            input("Press enter to continue and change the commit message")
-        except:  # noqa: E722
-            # In Python 2, input() may throw various exceptions.
+            input("Press enter to continue and change the commit message.")
+        except (KeyboardInterrupt, EOFError):
             pass
+
         os.system(
             "( cd {path} && git commit --amend )".format(
                 path=self.project_abs_path, tmpbranchname=args.apply_to_branch
