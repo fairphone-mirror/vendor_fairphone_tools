@@ -11,10 +11,12 @@ class ProjectNotFoundError(Exception):
         project: The project name.
 
     """
+
     def __init__(self, project):
         self.project = project
         super(ProjectNotFoundError, self).__init__(
-            "Project not found: %s" % (project,))
+            "Project not found: %s" % (project,)
+        )
 
 
 class AndroidManifest:
@@ -25,9 +27,11 @@ class AndroidManifest:
             path.
 
     """
+
     #: Match the AOSP project name in a Fairphone manifest (special prefixes)
     _AOSP_NAME_IN_FP_MANIFEST = re.compile(
-        r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$")
+        r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$"
+    )
 
     def __init__(self, manifest_file):
         """Create an instance from an Android tree XML file."""
@@ -51,7 +55,8 @@ class AndroidManifest:
             root = xml.dom.minidom.parse(manifest_file)
         except (OSError, xml.parsers.expat.ExpatError) as exception:
             raise ValueError(
-                "Error parsing manifest %s: %s" % (manifest_file, exception))
+                "Error parsing manifest %s: %s" % (manifest_file, exception)
+            )
 
         if not root or not root.childNodes:
             raise ValueError("No root node in %s" % (manifest_file,))
@@ -102,8 +107,7 @@ class AndroidManifest:
                 name = cls._get_project_name(node)
 
                 if name in projects:
-                    raise ValueError(
-                        "Duplicate project %s in %s" % (name, manifest_file))
+                    raise ValueError("Duplicate project %s in manifest" % name)
 
                 path = node.getAttribute("path") or name
                 projects[name] = path
