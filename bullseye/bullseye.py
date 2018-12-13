@@ -90,6 +90,12 @@ class BulletinPatch(object):
             return self.aosp_project + ' ' + os.path.basename(self.filename)
 
     def handle(self):
+        if not self.changeID:
+            print(
+                "[BE]: Unable to verify patch, could not determine its "
+                "Change-Id: {}.".format(self.get_description()))
+            return
+
         if not self.is_applied():
             print("[BE]: Not yet applied: {}".format(self.get_description()))
             if args.apply_to_branch != None:
@@ -98,6 +104,7 @@ class BulletinPatch(object):
             print("[BE]: Already applied: {}".format(self.get_description()))
 
     def is_applied(self):
+        assert(self.changeID)
         found = exec_command('( cd {path} && git log --oneline --grep={changeid} | grep [a-Z] >/dev/null )'.format(path=self.project_abs_path, changeid=self.changeID)) == 0
         return found
 
