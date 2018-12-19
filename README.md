@@ -22,6 +22,8 @@ A collection of tools developed at Fairphone related to Android development:
   - `shell-libs`: A collection of shell scripts for handling common shell
     commands and operations.
 - Installable tools live in their own directory:
+  - `bullseye`: Script to check and apply security patches from Android Security
+    Bulletins.
   - `lava`: tools to interact with LAVA, the automated testing system.
   - `jira`: Script to import CSV defined configuration into the Fairphone JIRA
     instance. The script can create users, groups and components. Run
