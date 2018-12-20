@@ -29,7 +29,11 @@ _usage() {
     cat <<heredoc
 Grep git logs for issues references. To be used in conjunction with the
 manifest project security branch.
-`repo init -u ssh://review.fairphone.software/manifest -b security`
+To set things up run:
+```
+repo init -u ssh://review.fairphone.software/manifest -b security
+repo sync --current-branch
+```
 
 Usage:
 $0 [--patterns "pattern1 pattern2"] [--projects "project1 project2"]
