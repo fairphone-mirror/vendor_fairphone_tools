@@ -2,20 +2,7 @@
 
 A collection of tools developed at Fairphone related to Android development:
 
-- Standalone scripts live in `bin`:
-  - `fetch-and-push-partner`: a script to fetch the AOSP partner security
-    branches in the Android tree and push them to our own repositories.
-  - `fetch-and-push-remote`: a script to fetch remote branches and tags in the
-    Android tree and push them to our own repositories.
-  - `find-issues`: a script to grep through the logs of external projects to
-    find references for Android Bug IDs, Qcom Create Point issues, CVE numbers
-    etc.
-  - `merge-partner-on-aosp`: a script to merge the AOSP partner security
-    branches in the Android tree.
-  - `ota_install`: a script to push an OTA to a device and initiate the update
-    process with the Fairphone Updater.
-  - `store-android-build-keys-in-keystore`: a script to store PKCS8 keys in a
-    JKS keystore suitable for signing apps with gradle.
+- [Standalone scripts live in `bin`.](bin/README.md)
 - Installable libraries live in their own directory within `<language>-libs`:
   - `python-libs/android-tools`: A support library to work with Android devices
     and apps in Python 3.
