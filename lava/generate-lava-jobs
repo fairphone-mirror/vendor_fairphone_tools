@@ -95,7 +95,11 @@ def select_suites(names: List[str]) -> List[TestSuite]:
 
 
 def generate_jobs(
-    working_dir: Path, output_dir: Path, suites: List[TestSuite], build: str
+    working_dir: Path,
+    output_dir: Path,
+    suites: List[TestSuite],
+    build: str,
+    userdata_image_file: str,
 ):
     """Generate the job definitions.
 
@@ -128,6 +132,7 @@ def generate_jobs(
                         suite=suite.name,
                         version=suite.version,
                         archive=suite.archive,
+                        userdata_image_file=userdata_image_file,
                     )
                 )
 
@@ -147,8 +152,8 @@ def define_cmdline_arguments():
         "--suites",
         type=str,
         help=(
-            "A comma-separated list of the TradeFed test suites to generate"
-            'template for, e.g. "cts". Accepts "cts", or the default value '
+            "A comma-separated list of the TradeFed test suites to generate "
+            'templates for, e.g. "cts". Accepts "cts", or the default value '
             '"all".'
         ),
     )
@@ -164,8 +169,20 @@ def define_cmdline_arguments():
         default=".",
         dest="output_directory",
         help=(
-            "The directory to write the job definitions to. Defaults to the"
+            "The directory to write the job definitions to. Defaults to the "
             "current directory."
+        ),
+    )
+    parser.add_argument(
+        "-u",
+        "--userdata-image-file",
+        type=str,
+        default="/lava-lxc/userdata-cts-prepared_user_based-on-18.05.8.img",
+        dest="userdata_image_file",
+        help=(
+            "Userdata image file that will be used to reset devices to a clean "
+            "state before starting TradeFed reruns. Passing in an empty string "
+            "disables userdata reset."
         ),
     )
     return parser
@@ -180,5 +197,9 @@ if __name__ == "__main__":
         suites = select_suites(args.suites.split(","))
 
     generate_jobs(
-        Path(sys.path[0]), Path(args.output_directory), suites, args.build
+        Path(sys.path[0]),
+        Path(args.output_directory),
+        suites,
+        args.build,
+        args.userdata_image_file,
     )
