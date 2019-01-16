@@ -8,7 +8,7 @@
     - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
       from: git
       path: automated/android/multinode/connect-to-remote-adb-tcpip-devices.yaml
-      branch: staging/fp
+      branch: {{ git_branch }}
       name: connect-to-remote-adb-tcpip-devices
       params:
         ADB_CONNECT_TIMEOUT_SECS: 300

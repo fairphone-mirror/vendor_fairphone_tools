@@ -99,6 +99,7 @@ def generate_jobs(
     output_dir: Path,
     suites: List[TestSuite],
     build: str,
+    git_branch: str,
     userdata_image_file: str,
 ):
     """Generate the job definitions.
@@ -132,6 +133,7 @@ def generate_jobs(
                         suite=suite.name,
                         version=suite.version,
                         archive=suite.archive,
+                        git_branch=git_branch,
                         userdata_image_file=userdata_image_file,
                     )
                 )
@@ -161,6 +163,17 @@ def define_cmdline_arguments():
         "build",
         type=str,
         help='The software build, e.g. "18.09.0-gms-0638cf82".',
+    )
+    parser.add_argument(
+        "-b",
+        "--git-branch",
+        type=str,
+        default="staging/fp",
+        dest="git_branch",
+        help=(
+            "Branch in the qa/test-definitions git repository that test "
+            "actions are fetched from."
+        ),
     )
     parser.add_argument(
         "-o",
@@ -201,5 +214,6 @@ if __name__ == "__main__":
         Path(args.output_directory),
         suites,
         args.build,
+        args.git_branch,
         args.userdata_image_file,
     )
