@@ -45,8 +45,8 @@ class TestSuite:
 TEST_SUITES = {
     "cts": TestSuite(
         "CTS",
-        "7.1_r22",
-        "http://172.16.17.10:8080/android/cts/android-cts-7.1_r22-linux_x86-arm.zip",
+        "7.1_r24",
+        "http://172.16.17.10:8080/android/cts/android-cts-7.1_r24-linux_x86-arm.zip",
         [
             "multinode-tradefed-cts-appsecurityhost.yaml",
             "multinode-tradefed-cts-deqp.yaml",
@@ -57,14 +57,14 @@ TEST_SUITES = {
     ),
     "gts": TestSuite(
         "GTS",
-        "6.0_r1",
-        "http://172.16.17.10:8080/android/gts/gts-6.0_r1-4868992.zip",
+        "6.0_r3",
+        "http://172.16.17.10:8080/android/gts/gts-6.0_r3-5163385.zip",
         ["multinode-tradefed-gts.yaml"],
     ),
     "sts": TestSuite(
         "STS",
-        "7.1.2_201811",
-        "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201811-linux-arm-no-password.zip",
+        "7.1.2_201902",
+        "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201902-linux-arm-no-password.zip",
         ["multinode-tradefed-sts.yaml"],
     ),
 }
