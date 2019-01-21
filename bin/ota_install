@@ -92,15 +92,18 @@ trigger_update() {
         local ui_max_tries=5
         # shellcheck disable=SC2039
         local ui_retry_wait_time=20s
+        # shellcheck disable=SC2039
+        local i
         for i in $(seq "${ui_max_tries}"); do
             adb ${ADB_ARGUMENTS} wait-for-device
             if click_reboot; then
                 break;
             fi
             if [ "${i}" -eq "${ui_max_tries}" ]; then
-                error_msg "click_reboot failed too often. Aborting."
+                log "click_reboot failed too often. Aborting."
+                return 1
             fi
-            warn_msg "click_reboot: Try $i failed. \
+            log "click_reboot: Try $i failed. \
 Trying again in ${ui_retry_wait_time}."
             sleep "${ui_retry_wait_time}"
         done
@@ -114,6 +117,8 @@ Trying again in ${ui_retry_wait_time}."
 retry_cmd() {
     # shellcheck disable=SC2039
     local max_tries=5
+    # shellcheck disable=SC2039
+    local i
     for i in $(seq "${max_tries}"); do
         # shellcheck disable=SC2039
         local ret_val=0
