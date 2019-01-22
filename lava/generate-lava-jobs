@@ -76,6 +76,7 @@ TEST_SUITES = {
         "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201902-linux-arm-no-password.zip",
         ["multinode-tradefed-sts.yaml"],
     ),
+    "sanity-check": TestSuite("SanityCheck", None, None, ["sanity-check.yaml"]),
 }
 
 
@@ -111,6 +112,7 @@ def generate_jobs(
     artifactorial_token: Optional[str],
     git_branch: str,
     userdata_image_file: str,
+    viser_scenarios_data_url: Optional[str],
 ):
     """Generate the job definitions.
 
@@ -120,6 +122,8 @@ def generate_jobs(
         suites: The list of test suites to generate templates for.
         build: The software build.
         artifactorial_token: Secret token for authenticating at Artifactorial.
+        viser_scenarios_data_url: Source URL for downloading viSer scenario
+            data. Required if sanity-check suite is selected.
     """
     env = Environment(
         trim_blocks=True,
@@ -147,6 +151,7 @@ def generate_jobs(
                         git_branch=git_branch,
                         artifactorial_token=artifactorial_token,
                         userdata_image_file=userdata_image_file,
+                        viser_scenarios_data_url=viser_scenarios_data_url,
                     )
                 )
 
@@ -167,8 +172,8 @@ def define_cmdline_arguments():
         type=str,
         help=(
             "A comma-separated list of the TradeFed test suites to generate "
-            'templates for, e.g. "cts". Accepts "cts", or the default value '
-            '"all".'
+            'templates for, e.g. "cts". Accepts "cts", "gts", "sts", '
+            'sanity-check", or the default value "all".'
         ),
     )
     parser.add_argument(
@@ -207,6 +212,15 @@ def define_cmdline_arguments():
             "disables userdata reset."
         ),
     )
+    parser.add_argument(
+        "--viser-scenarios-data-url",
+        type=str,
+        help=(
+            "Source URL for downloading a data archive with files required by "
+            'Sanity Check. This is required if the "sanity-check" suite is '
+            "selected via the --suites argument."
+        ),
+    )
     return parser
 
 
@@ -217,6 +231,14 @@ if __name__ == "__main__":
         suites = TEST_SUITES.values()
     else:
         suites = select_suites(args.suites.split(","))
+    if (
+        TEST_SUITES["sanity-check"] in suites
+        and not args.viser_scenarios_data_url
+    ):
+        parser.error(
+            '--viser-scenarios-data-url is required when "sanity-check" test '
+            "suite is selected."
+        )
 
     artifactorial_token = os.getenv("ARTIFACTORIAL_TOKEN")
     if not artifactorial_token:
@@ -234,4 +256,5 @@ if __name__ == "__main__":
         artifactorial_token=artifactorial_token,
         git_branch=args.git_branch,
         userdata_image_file=args.userdata_image_file,
+        viser_scenarios_data_url=args.viser_scenarios_data_url,
     )
