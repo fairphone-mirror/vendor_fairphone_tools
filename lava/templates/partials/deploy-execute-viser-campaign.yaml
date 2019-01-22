@@ -1,0 +1,27 @@
+- test:
+    namespace: tlxc
+    timeout:
+        minutes: 10
+    definitions:
+        - name: lxc-deploy-smartviser-viser{{ test_name_extra|default('') }}
+          from: git
+          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+          branch: {{ git_branch }}
+          path: automated/android/deploy-smartviser-viser/deploy-smartviser-viser.yaml
+          params:
+            SCENARIOS_DATA_URL: "{{ viser_scenarios_data_url }}"
+
+- test:
+    namespace: tlxc
+    timeout:
+        hours: {{ viser_scenario_timeout|default('1') }}
+    definitions:
+        - name: lxc-run-smartviser-sanity{{ test_name_extra|default('') }}
+          from: git
+          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+          branch: {{ git_branch }}
+          path: automated/android/execute-viser-campaign/execute-viser-campaign.yaml
+          params:
+            VISER_SCENARIO: "{{ viser_scenario|default('sanity-check.xml') }}"
+            ARTIFACTORIAL_URL: "https://artifactorial.fairphone.software/artifacts/viser/sanity/"
+            ARTIFACTORIAL_TOKEN: "{{ artifactorial_token }}"

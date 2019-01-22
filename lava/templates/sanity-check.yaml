@@ -6,26 +6,17 @@
  #  - suite: Test suite. Defaults to "SanityCheck".
  #  - git_branch: Branch git checkout in the test-definitions repository.
  #  - viser_scenarios_data_url: Source URL for downloading viSer scenario data.
+ #  - viser_scenario: SmartViser viSer scenario to execute. Defaults to
+ #      "sanity-check.xml".
+ #  - viser_scenario_timeout: Timeout for the SmartViser viSer scenario to
+ #      execute. Defaults to "1" (hour).
  #  - artifactorial_token: Secret token for authenticating at Artifactorial.
  #}
-job_name: fairphone2-{{ build }}-{{ suite }}
-device_type: fairphone2
-timeouts:
-  job:
-    hours: 2
-priority: medium
-visibility: public
-reboot_to_fastboot: false
+{% set timeout = 2 %}
+{% include "partials/singlenode-header.yaml" %}
 
 tags:
   - viser-license
-
-protocols:
-  lava-lxc:
-    name: lxc-fairphone2
-    template: debian
-    distribution: debian
-    release: stretch
 
 
 actions:
@@ -34,42 +25,6 @@ actions:
 
 {% include "partials/base-flash-device-and-boot.yaml" %}
 
-- test:
-    namespace: tlxc
-    timeout:
-        minutes: 5
-    definitions:
-        - name: lxc-deploy-smartviser-gerrit-keys
-          from: git
-          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
-          branch: {{ git_branch }}
-          path: automated/linux/deploy-gerrit-keys/deploy-gerrit-keys.yaml
-          params:
-            IDENTITY: smartviser
+{% include "partials/deploy-smartviser-gerrit-keys.yaml" %}
 
-- test:
-    namespace: tlxc
-    timeout:
-        minutes: 10
-    definitions:
-        - name: lxc-deploy-smartviser-viser
-          from: git
-          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
-          branch: {{ git_branch }}
-          path: automated/android/deploy-smartviser-viser/deploy-smartviser-viser.yaml
-          params:
-            SCENARIOS_DATA_URL: "{{ viser_scenarios_data_url }}"
-
-- test:
-    namespace: tlxc
-    timeout:
-        hours: 1
-    definitions:
-        - name: lxc-run-smartviser-sanity
-          from: git
-          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
-          branch: {{ git_branch }}
-          path: automated/android/execute-viser-campaign/execute-viser-campaign.yaml
-          params:
-            ARTIFACTORIAL_URL: "https://artifactorial.fairphone.software/artifacts/viser/sanity/"
-            ARTIFACTORIAL_TOKEN: "{{ artifactorial_token }}"
+{% include "partials/deploy-execute-viser-campaign.yaml" %}

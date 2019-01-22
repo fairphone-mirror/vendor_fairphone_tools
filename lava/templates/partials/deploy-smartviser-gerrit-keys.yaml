@@ -1,0 +1,13 @@
+# Deploy ssh keys required to fetch from private Gerrit repositories.
+- test:
+    namespace: tlxc
+    timeout:
+        minutes: 5
+    definitions:
+        - name: lxc-deploy-smartviser-gerrit-keys
+          from: git
+          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+          branch: {{ git_branch }}
+          path: automated/linux/deploy-gerrit-keys/deploy-gerrit-keys.yaml
+          params:
+            IDENTITY: smartviser

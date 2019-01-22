@@ -1,0 +1,74 @@
+builds:
+  # Fairphone OS ("GMS")
+  gms76-1.13.0:
+    android_version: "5.1"
+    fingerprint: Fairphone/FP2/FP2:5.1/FP2/r4275.1_FP2_gms76_1.13.0:user/release-keys
+  gms-18.04.1:
+    android_version: "6.0"
+    fingerprint: Fairphone/FP2/FP2:6.0.1/FP2-gms-18.04.1/FP2-gms-18.04.1:user/release-keys
+  18.09.2-gms-4a5ca353:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/18.09.2/gms-4a5ca353:user/release-keys
+  19.02.1-gms-dc48370a:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/19.02.1/gms-dc48370a:user/release-keys
+
+  # Fairphone Open ("Sibon")
+  sibon-17.04.0:
+    android_version: "5.1"
+    fingerprint: Fairphone/FP2/FP2:5.1/FP2/fp2-sibon-17.04.0:userdebug/release-keys
+  sibon-18.04.1:
+    android_version: "6.0"
+    fingerprint: Fairphone/FP2/FP2:6.0.1/FP2/fp2-sibon-18.04.1:userdebug/release-keys
+  sibon-18.04.3:
+    android_version: "6.0"
+    fingerprint: Fairphone/FP2/FP2:6.0.1/FP2/fp2-sibon-18.04.3:userdebug/release-keys
+  18.10.0-sibon-280f64b0:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/18.10.0/sibon-280f64b0:userdebug/release-keys
+  19.02.1-sibon-dc48370a:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/19.02.1/sibon-dc48370a:userdebug/release-keys
+
+otas:
+  # Fairphone OS ("GMS")
+  gms76-1.13.0:
+    gms-18.04.1:
+      url: https://storage.googleapis.com/fairphone-updates/7058d8ad-5694-4a1b-95c3-db9a76218c49/FP2-gms-18.04.1-ota-from-1.13.0.zip
+      md5sum: e6908f70a7f4195e1fcdb26edf04835d
+  gms-18.04.1:
+    18.09.2-gms-4a5ca353:
+      url: https://storage.googleapis.com/fairphone-updates/eb60039b-1325-4070-8187-4c99796a1b24/18.09.2-gms-4a5ca353-ota-from-18.04.1.zip
+      md5sum: 9fac4bca5ef1b87629f3d16a5051771c
+  18.09.2-gms-4a5ca353:
+    19.02.1-gms-dc48370a:
+      url: https://storage.googleapis.com/fairphone-updates/5a2d07a7-4402-4e3c-a57b-a6fdd5078c66/19.02.1-gms-dc48370a-ota-from-18.09.2.zip
+      md5sum: 80daa33b00c8124dc917f48d0559fee1
+
+  # Fairphone Open ("Sibon")
+  sibon-17.04.0:
+    sibon-18.04.1:
+      url: https://storage.googleapis.com/fairphone-updates/6cb84543-9614-425d-9ab4-9e80baca2b8f/fp2-sibon-18.04.1-ota-userdebug.zip
+      md5sum: 1054045c006ca11203954cf9ebfb6463
+  sibon-18.04.1:
+    sibon-18.04.3:
+      url: https://storage.googleapis.com/fairphone-updates/628a3e38-065a-439e-972f-a7507013fd2e/fp2-sibon-18.04.3-ota-userdebug.zip
+      md5sum: 8213d3a860e72f83d6797e9e72f9c416
+  sibon-18.04.3:
+    18.10.0-sibon-280f64b0:
+      url: https://storage.googleapis.com/fairphone-updates/f78c35ed-a82a-4502-b46b-48ef21c4649f/18.10.0-sibon-280f64b0-ota-from-18.04.3.zip
+      md5sum: 72fdd38fc8bea8068204d866be78a5f6
+  18.10.0-sibon-280f64b0:
+    19.02.1-sibon-dc48370a:
+      url: https://storage.googleapis.com/fairphone-updates/5a2d07a7-4402-4e3c-a57b-a6fdd5078c66/19.02.1-sibon-dc48370a-ota.zip
+      md5sum: b2683186e250d6fbbb9d99fd8a58046f
+
+upgrade_paths:
+- [ 18.09.2-gms-4a5ca353, 19.02.1-gms-dc48370a ]
+- [ gms-18.04.1, 18.09.2-gms-4a5ca353, 19.02.1-gms-dc48370a ]
+- [ gms76-1.13.0, gms-18.04.1, 18.09.2-gms-4a5ca353, 19.02.1-gms-dc48370a ]
+
+- [ 18.10.0-sibon-280f64b0, 19.02.1-sibon-dc48370a ]
+- [ sibon-18.04.3, 18.10.0-sibon-280f64b0, 19.02.1-sibon-dc48370a ]
+- [ sibon-18.04.1, sibon-18.04.3, 18.10.0-sibon-280f64b0, 19.02.1-sibon-dc48370a ]
+- [ sibon-17.04.0, sibon-18.04.1, sibon-18.04.3, 18.10.0-sibon-280f64b0, 19.02.1-sibon-dc48370a ]

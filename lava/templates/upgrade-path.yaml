@@ -1,0 +1,63 @@
+{#
+ # LAVA template definition to run an upgrade path test, optionally with Sanity
+ # Check on each build.
+ #
+ # Template parameters:
+ #  - build: The final software build on the path, e.g. "18.09.1-gms-26bdb2b5".
+ #  - device_type: LAVA device type to run tests on.
+ #  - git_branch: Branch git checkout in the test-definitions repository.
+ #  - upgrade_path: Dictionary containing information about the upgrade path.
+ #      Check generate-lava-jobs for details.
+ #  - viser_scenario: SmartViser viSer scenario to execute. Defaults to
+ #      "sanity-check.xml".
+ #  - viser_scenario_timeout: Timeout for the SmartViser viSer scenario to
+ #      execute. Defaults to "1" (hour).
+ #  - artifactorial_token: Secret token for Artifactorial authentication.
+ #}
+{% set deploy_build = upgrade_path.path[0] %}
+{% set job_name = "fairphone2-" + build + "-" + suite + "-from-" + deploy_build %}
+{% set timeout = upgrade_path.job_timeout_hours %}
+{% include "partials/singlenode-header.yaml" %}
+
+
+{% if upgrade_path.execute_sanity %}
+tags:
+  - viser-license
+{% endif %}
+
+actions:
+{% set deploy_android_release = upgrade_path.builds[deploy_build].android_version %}
+{% include "partials/base-setup.yaml" %}
+
+{% include "partials/base-flash-device-and-boot.yaml" %}
+
+
+{% include "partials/deploy-smartviser-gerrit-keys.yaml" %}
+
+{% if upgrade_path.execute_sanity %}
+
+
+# Deploy and run Sanity Check on the initial build.
+{% set test_name_extra = "-0" %}
+{% include "partials/deploy-execute-viser-campaign.yaml" %}
+
+{% endif %}
+
+# Step through and verify the upgrade path.
+{% for build_to_test in upgrade_path.path[1:] %}
+{% set previous_build = upgrade_path.path[loop.index0] %}
+
+{% set ota = upgrade_path.otas[previous_build][build_to_test] %}
+{% set test_name_extra = "-" + loop.index|string %}
+{% set ota_image_url = ota.url %}
+{% set ota_build_fingerprint = upgrade_path.builds[build_to_test].fingerprint %}
+{% set ota_image_md5sum = ota.md5sum %}
+{% include "partials/ota-install-verify.yaml" %}
+
+{% if upgrade_path.execute_sanity %}
+
+{% include "partials/deploy-execute-viser-campaign.yaml" %}
+
+{% endif %}
+
+{% endfor %}

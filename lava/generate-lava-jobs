@@ -19,7 +19,11 @@
 
 generate-lava-jobs enables to generate job definitions for Tradefed-based test
 suites (CTS, GTS, STS) and Fairphone's Sanity Check (based on the SmartViser
-ViSer app).
+ViSer app). Additionally, it allows to generate upgrade path test jobs. The
+latter validate that a list of OTA images successfully applies one by one and
+leads from an initial build to the final build under test. Optionally, Sanity
+Check can be run on each single build on the path. Tradefed-based test suites
+will run only on the final build, not on each step on the upgrade path.
 
 Environment variables:
     ARTIFACTORIAL_TOKEN: Secret token for authenticating at Artifactorial. Test
@@ -30,16 +34,99 @@ Environment variables:
 
 import argparse
 import itertools
+import math
 import os
 from pathlib import Path, PurePosixPath
 import sys
-from typing import Any, ClassVar, Dict, List, Optional, Type
+from typing import Any, ClassVar, Dict, List, Optional, Set, Tuple, Type
 from urllib.parse import urljoin
 
 from jinja2 import Environment, FileSystemLoader
+import yaml
+
 
 RESOURCE_HOST = "http://172.16.17.10:8080"
 HOST_IMAGES_ROOT_PATH = PurePosixPath("/opt/fairphone")
+
+
+class DeviceTypeConfig:
+    # pylint: disable=too-few-public-methods
+    """Configurations and information related to a specific device type.
+
+    Attributes:
+        device_type: Device type that is configured.
+        upgrade_paths:
+            List of upgrade paths. An upgrade path is a list of build IDs to
+            install on a DUT. The first build is cleanly installed, subsequent
+            builds are upgrades.
+        builds:
+            Dictionary pointing from build IDs to named attributes of those
+            builds. This must at least contain all builds that are part of
+            `upgrade_paths`.
+        otas:
+            Nested dictionary mapping from source builds to target builds and
+            finally to attributes of the OTAs between two builds.
+
+    """
+
+    device_type: str
+    upgrade_paths: List[List[str]]
+    builds: Dict[str, Dict[str, str]]
+    otas: Dict[str, Dict[str, Dict[str, str]]]
+
+    def __init__(self, config_dir: Path, device_type: str):
+        """Initialize an instance from a YAML file for the device type.
+
+        Arguments:
+            config_dir: Root path to read configurations from.
+            device_type: Device type to represent by this instance.
+
+        """
+        yaml_path = config_dir / "{}.yaml".format(device_type)
+
+        if not yaml_path.exists():
+            print(
+                "ERROR: No configuration found for the specified device type: "
+                "{}.".format(device_type)
+            )
+            sys.exit(1)
+
+        yaml_data = yaml.load(yaml_path.read_text())
+
+        self.device_type = device_type
+        try:
+            self.builds = yaml_data["builds"]
+            self.otas = yaml_data["otas"]
+            self.upgrade_paths = yaml_data["upgrade_paths"]
+        except KeyError as e:
+            print(
+                "ERROR: YAML configuration for device type {} is incomplete: {}"
+                "".format(device_type, e)
+            )
+            sys.exit(1)
+
+    def get_upgrade_paths_for_build(
+        self, build_id: str
+    ) -> Set[Tuple[str, ...]]:
+        """List all upgrade paths for a build.
+
+        This selects out of all upgrade paths defined for a device type the ones
+        that include the selected build and trims them down to upgrade only
+        up to that build. Returned paths consist of at least two builds (thus at
+        least one upgrade step).
+
+        Arguments:
+            build_id: String identifier of the build under test.
+
+        Returns:
+            Set of upgrade paths.
+
+        """
+        return {
+            tuple(path[0 : path.index(build_id) + 1])
+            for path in self.upgrade_paths
+            if build_id in path and path.index(build_id) > 0
+        }
 
 
 class TestSuite:
@@ -107,9 +194,47 @@ class TestSuite:
         return True
 
     @classmethod
+    def select_suites(
+        cls: Type["TestSuite"], suite_names: Optional[List[str]] = None
+    ) -> List[Type["TestSuite"]]:
+        """Select the test suites matching the given names.
+
+        Arguments:
+            suite_names:
+                A list of suite names. If none are given, all suites are
+                selected. Name matching is case-insensitive.
+
+        Returns:
+            The list of TestSuite which names match the given names.
+
+        """
+        if not suite_names:
+            return cls.suites()
+
+        all_suites = {suite.name.lower(): suite for suite in cls.suites()}
+        matching_suites = []
+
+        for suite_name in suite_names:
+            suite = all_suites.get(suite_name.lower())
+            if suite:
+                matching_suites.append(suite)
+            else:
+                print(
+                    "Ignoring unknown suite name `{}`.".format(suite_name),
+                    file=sys.stderr,
+                )
+
+        return matching_suites
+
+    @classmethod
     def instantiate(
-        cls: Type["TestSuite"], args: argparse.Namespace
+        cls: Type["TestSuite"],
+        args: argparse.Namespace,
+        device_type_config: DeviceTypeConfig,
     ) -> List["TestSuite"]:
+        # pylint: disable=unused-argument
+        # unused-argument: device_type_config parameter available for overriding
+        # methods
         """Generate instances of test suites.
 
         This must be called only on concrete subclasses of TestSuite, as
@@ -160,8 +285,8 @@ class TestSuite:
             template_path = Path(template_filename)
             template = env.get_template(template_filename)
             output_basename = self._output_file_basename(template_path.stem)
-            output_file = (output_dir / output_basename).with_suffix(
-                template_path.suffix
+            output_file = output_dir / "{}{}".format(
+                output_basename, template_path.suffix
             )
             with output_file.open("w") as out:
                 out.write(template.render(**self._template_kwargs()))
@@ -301,6 +426,124 @@ class SanityCheck(TestSuite):
         return super().check_args(args) and "viser_scenarios_data_url" in args
 
 
+class UpgradePathTestSuite(TestSuite):
+    """An upgrade path to test.
+
+    Attributes:
+        path:
+            Tuple of build IDs defining an upgrade path. It starts with the
+            initial build to be deployed to devices and ends with the final
+            build under test.
+        builds:
+            Dictionary pointing from build IDs to named attributes of those
+            builds. This must at least contain all builds that are part of
+            `path`.
+        otas:
+            Nested dictionary mapping from source builds to target builds and
+            finally to attributes of the OTAs between two builds.
+        viser_scenarios_data_url:
+            Source URL for downloading viSer scenario data.
+        execute_sanity:
+            Boolean indicating whether Sanity Check will be executed for
+            verifying upgrade steps.
+        job_timeout_hours:
+            Total maximum job runtime. Derived from the number of upgrade steps
+            and whether Sanity Check is executed or not.
+
+    """
+
+    name = "UpgradePath"
+    templates = ["upgrade-path.yaml"]
+
+    TIME_LXC_SETUP_HOURS = 0.5
+    TIME_UPGRADE_STEP_HOURS = 0.5
+    TIME_SANITY_HOURS = 0.5
+
+    path: Tuple[str, ...]
+    builds: Dict[str, Dict[str, str]]
+    otas: Dict[str, Dict[str, Dict[str, str]]]
+    viser_scenarios_data_url: Optional[str]
+    execute_sanity: bool
+    job_timeout_hours: int
+
+    @classmethod
+    def check_args(cls, args: argparse.Namespace) -> bool:  # noqa: D102
+        # D102: docstring is inherited
+        if not super().check_args(args):
+            return False
+
+        if "viser_scenarios_data_url" not in args:
+            print(
+                "INFO: viser_scenarios_data_url not specified. UpgradePath "
+                "test suite will run without SanityCheck."
+            )
+        return True
+
+    @classmethod
+    def instantiate(  # noqa: D102
+        cls: Type["UpgradePathTestSuite"],
+        args: argparse.Namespace,
+        device_type_config: DeviceTypeConfig,
+    ) -> List[TestSuite]:
+        # D102: docstring is inherited
+        paths = device_type_config.get_upgrade_paths_for_build(args.build)
+        return [
+            cls(
+                args=args,
+                path=path,
+                builds=device_type_config.builds,
+                otas=device_type_config.otas,
+            )
+            for path in paths
+        ]
+
+    def _template_kwargs(self) -> Dict[str, Any]:
+        kwargs = super()._template_kwargs()
+
+        if self.viser_scenarios_data_url:
+            kwargs["viser_scenarios_data_url"] = self.viser_scenarios_data_url
+
+        return {**kwargs, "upgrade_path": self.__dict__}
+
+    def __init__(
+        self,
+        args: argparse.Namespace,
+        path: Tuple[str, ...],
+        builds: Dict[str, Dict[str, str]],
+        otas: Dict[str, Dict[str, Dict[str, str]]],
+    ):
+        """Initialize an UpgradePathTestSuite instance.
+
+        Arguments:
+            args: Arguments for configuring the test suite.
+            path: Tuple of build IDs defining the upgrade path.
+            builds: Dictionary of available builds and their properties.
+            ota: Dictionary of available OTAs and their properties.
+
+        """
+        super().__init__(args=args)
+        self.path = path
+        self.builds = builds
+        self.otas = otas
+        self.viser_scenarios_data_url = args.viser_scenarios_data_url
+        self.execute_sanity = bool(self.viser_scenarios_data_url)
+        self.job_timeout_hours = math.ceil(
+            self.TIME_LXC_SETUP_HOURS
+            + len(path)
+            * (
+                self.TIME_UPGRADE_STEP_HOURS
+                + (self.TIME_SANITY_HOURS if self.execute_sanity else 0)
+            )
+        )
+
+    def _output_file_basename(self, template_file_base_name: str) -> str:
+        return "{}_{}_from_{}".format(
+            super()._output_file_basename(template_file_base_name),
+            self.path[-1],
+            "_".join(self.path[0:-1]),
+        )
+
+
 class TestSuiteManager:
     """Manager for selecting and rendering TestSuites.
 
@@ -312,7 +555,11 @@ class TestSuiteManager:
 
     @classmethod
     def render_selected_suites(
-        cls, template_dir: Path, output_dir: Path, args: argparse.Namespace
+        cls,
+        template_dir: Path,
+        output_dir: Path,
+        args: argparse.Namespace,
+        device_type_config: DeviceTypeConfig,
     ):
         """Check arguments, instantiate and render selected TestSuites.
 
@@ -324,6 +571,7 @@ class TestSuiteManager:
             template_dir: Path where YAML templates are stored.
             output_dir: Path where rendered test jobs will be stored in.
             args: Arguments for configuring the test suites.
+            device_type_config: Configuration of the device type under test.
 
         Returns:
             True if all argument are valid and all test suites were rendered
@@ -337,7 +585,10 @@ class TestSuiteManager:
 
         instances = list(
             itertools.chain.from_iterable(
-                suite.instantiate(args=args) for suite in selected_suites
+                suite.instantiate(
+                    args=args, device_type_config=device_type_config
+                )
+                for suite in selected_suites
             )
         )
 
@@ -415,9 +666,9 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         type=parse_args_list_or_all,
         default="all",
         help=(
-            "A comma-separated list of the TradeFed test suites to generate "
-            'templates for, e.g. "cts". Accepts "cts", "gts", "sts", '
-            '"sanity-check", or the default "all".'
+            "A comma-separated list of test suites to generate LAVA jobs for."
+            'Accepts "cts", "gts", "sts", "SanityCheck", "UpgradePath", or the'
+            'default "all".'
         ),
     )
     parser.add_argument(
@@ -491,6 +742,10 @@ def main():
 
     base_dir = Path(sys.path[0])
 
+    device_type_config = DeviceTypeConfig(
+        config_dir=base_dir / "device_types", device_type=args.device_type
+    )
+
     try:
         if not args.output_directory.is_dir():
             args.output_directory.mkdir(parents=True)
@@ -501,6 +756,7 @@ def main():
         template_dir=base_dir / "templates",
         output_dir=args.output_directory,
         args=args,
+        device_type_config=device_type_config,
     )
 
     if not success:

@@ -1,0 +1,14 @@
+- test:
+    namespace: tlxc
+    timeout:
+        minutes: 30
+    definitions:
+        - name: lxc-fairphone-ota-install{{ test_name_extra|default('') }}
+          from: git
+          repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
+          branch: {{ git_branch }}
+          path: automated/android/fairphone-ota-install/fairphone-ota-install.yaml
+          params:
+            OTA_URL: "{{ ota_image_url }}"
+            OTA_BUILD_FINGERPRINT: "{{ ota_build_fingerprint }}"
+            OTA_MD5SUM: "{{ ota_image_md5sum|default('') }}"
