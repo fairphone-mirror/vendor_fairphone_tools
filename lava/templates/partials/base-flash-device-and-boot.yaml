@@ -1,3 +1,5 @@
+{% set deploy_build = deploy_build|default(build) %}
+{% set deploy_android_release = deploy_android_release|default(android_release) %}
 {% from 'partials/base-setup.yaml' import add_multinode_roles %}
 - deploy:
     namespace: droid
@@ -7,29 +9,29 @@
       minutes: 30
     images:
       rpm:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/rpm.mbn
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/rpm.mbn
       sbl1:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/sbl1.mbn
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/sbl1.mbn
       tz:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/tz.mbn
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/tz.mbn
       modem:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/NON-HLOS.bin
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/NON-HLOS.bin
       aboot:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/emmc_appsboot.mbn
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/emmc_appsboot.mbn
       splash:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/splash.img.xz
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/splash.img.xz
         compression: xz
       boot:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/boot.img.xz
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/boot.img.xz
         compression: xz
       recovery:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/recovery.img.xz
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/recovery.img.xz
         compression: xz
       system:
-        url: file:///opt/fairphone/fp2/rel/{{ build }}-factory/system.img.xz
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/system.img.xz
         compression: xz
       userdata:
-        url: file:///opt/fairphone/fp2/dev/userdata-cts-prepared_user_based-on-18.05.8.img.xz
+        url: file://{{ deploy_img_root_path }}/{{ device_type }}/automation/android-{{ deploy_android_release }}/userdata.img.xz
         compression: xz
     os: debian
 

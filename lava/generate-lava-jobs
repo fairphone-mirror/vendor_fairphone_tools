@@ -25,13 +25,13 @@ Environment variables:
 """
 
 import argparse
+from jinja2 import Environment, FileSystemLoader
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 from typing import List
 from typing import Optional
-
-from jinja2 import Environment, FileSystemLoader
+from urllib.parse import urljoin
 
 
 class TestSuite:
@@ -51,11 +51,16 @@ class TestSuite:
         self.templates = templates
 
 
+RESOURCE_HOST = "http://172.16.17.10:8080"
+HOST_IMAGES_ROOT_PATH = PurePosixPath("/opt/fairphone")
+
 TEST_SUITES = {
     "cts": TestSuite(
         "CTS",
         "7.1_r24",
-        "http://172.16.17.10:8080/android/cts/android-cts-7.1_r24-linux_x86-arm.zip",
+        urljoin(
+            RESOURCE_HOST, "android/cts/android-cts-7.1_r24-linux_x86-arm.zip"
+        ),
         [
             "multinode-tradefed-cts-appsecurityhost.yaml",
             "multinode-tradefed-cts-deqp.yaml",
@@ -67,13 +72,16 @@ TEST_SUITES = {
     "gts": TestSuite(
         "GTS",
         "6.0_r3",
-        "http://172.16.17.10:8080/android/gts/gts-6.0_r3-5163385.zip",
+        urljoin(RESOURCE_HOST, "android/gts/gts-6.0_r3-5163385.zip"),
         ["multinode-tradefed-gts.yaml"],
     ),
     "sts": TestSuite(
         "STS",
         "7.1.2_201902",
-        "http://172.16.17.10:8080/android/sts/android-sts-7.1.2_201902-linux-arm-no-password.zip",
+        urljoin(
+            RESOURCE_HOST,
+            "android/sts/android-sts-7.1.2_201902-linux-arm-no-password.zip",
+        ),
         ["multinode-tradefed-sts.yaml"],
     ),
     "sanity-check": TestSuite("SanityCheck", None, None, ["sanity-check.yaml"]),
@@ -111,7 +119,8 @@ def generate_jobs(
     build: str,
     artifactorial_token: Optional[str],
     git_branch: str,
-    userdata_image_file: str,
+    device_type: str,
+    android_release: str,
     viser_scenarios_data_url: Optional[str],
 ):
     """Generate the job definitions.
@@ -122,6 +131,8 @@ def generate_jobs(
         suites: The list of test suites to generate templates for.
         build: The software build.
         artifactorial_token: Secret token for authenticating at Artifactorial.
+        device_type: LAVA device type to run tests on.
+        android_release: Android release number of the build to test.
         viser_scenarios_data_url: Source URL for downloading viSer scenario
             data. Required if sanity-check suite is selected.
     """
@@ -144,13 +155,15 @@ def generate_jobs(
             with open(str(output_file), "w") as out:
                 out.write(
                     template.render(
+                        device_type=device_type,
                         build=build,
+                        android_release=android_release,
                         suite=suite.name,
                         version=suite.version,
                         archive=suite.archive,
                         git_branch=git_branch,
                         artifactorial_token=artifactorial_token,
-                        userdata_image_file=userdata_image_file,
+                        deploy_img_root_path=HOST_IMAGES_ROOT_PATH,
                         viser_scenarios_data_url=viser_scenarios_data_url,
                     )
                 )
@@ -202,14 +215,17 @@ def define_cmdline_arguments():
         ),
     )
     parser.add_argument(
-        "-u",
-        "--userdata-image-file",
+        "--device-type",
         type=str,
-        default="/lava-lxc/userdata-cts-prepared_user_based-on-18.05.8.img",
+        default="fairphone2",
+        help="LAVA device type to run tests on.",
+    )
+    parser.add_argument(
+        "--android-release",
+        type=str,
+        default="7.1",
         help=(
-            "Userdata image file that will be used to reset devices to a clean "
-            "state before starting TradeFed reruns. Passing in an empty string "
-            "disables userdata reset."
+            'Android release number of the build to test. Defaults to "7.1".'
         ),
     )
     parser.add_argument(
@@ -255,6 +271,7 @@ if __name__ == "__main__":
         build=args.build,
         artifactorial_token=artifactorial_token,
         git_branch=args.git_branch,
-        userdata_image_file=args.userdata_image_file,
+        device_type=args.device_type,
+        android_release=args.android_release,
         viser_scenarios_data_url=args.viser_scenarios_data_url,
     )
