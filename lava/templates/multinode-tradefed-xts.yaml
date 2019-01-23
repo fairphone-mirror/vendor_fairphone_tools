@@ -6,6 +6,7 @@
  #  - suite: The TradeFed test suite, e.g. "CTS".
  #  - version: The TradeFed test suite version, e.g. "7.1_r20".
  #  - archive: The URI to the TradeFed suite archive.
+ #  - artifactorial_token: Secret token for authentication at Artifactorial.
  #  - job
  #    - commands: The TradeFed test suite command to execute.
  #    - retry_commands: The TradeFed test suite command to execute on retry.
@@ -121,7 +122,7 @@ actions:
         RUNS_IF_UNCHANGED: "5"
         FAILURES_PRINTED: "50"
         URL: "https://artifactorial.fairphone.software/artifacts/lava-{{ suite|lower }}/"
-        TOKEN: "a51c254d28d4532569739368a5176400"
+        TOKEN: "{{ artifactorial_token }}"
         USERDATA_IMAGE_FILE: "{{ userdata_image_file }}"
       name: {{ suite|lower }}
 

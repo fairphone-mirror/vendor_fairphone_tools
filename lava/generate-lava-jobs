@@ -15,12 +15,21 @@
 # limitations under the License.
 #
 
-"""Generate LAVA job definitions to test a software build."""
+"""Generate LAVA job definitions to test a software build.
+
+Environment variables:
+    ARTIFACTORIAL_TOKEN: Secret token for authenticating at Artifactorial. Test
+        artifacts are exported to this service, because the test environments
+        are non-persistent. If this is not specified, Artifactorial upload will
+        be skipped and artifacts will get lost once test runs finish.
+"""
 
 import argparse
+import os
 from pathlib import Path
 import sys
 from typing import List
+from typing import Optional
 
 from jinja2 import Environment, FileSystemLoader
 
@@ -99,6 +108,7 @@ def generate_jobs(
     output_dir: Path,
     suites: List[TestSuite],
     build: str,
+    artifactorial_token: Optional[str],
     git_branch: str,
     userdata_image_file: str,
 ):
@@ -109,6 +119,7 @@ def generate_jobs(
         output_dir: The directory to write the jobs definitions to.
         suites: The list of test suites to generate templates for.
         build: The software build.
+        artifactorial_token: Secret token for authenticating at Artifactorial.
     """
     env = Environment(
         trim_blocks=True,
@@ -134,6 +145,7 @@ def generate_jobs(
                         version=suite.version,
                         archive=suite.archive,
                         git_branch=git_branch,
+                        artifactorial_token=artifactorial_token,
                         userdata_image_file=userdata_image_file,
                     )
                 )
@@ -206,11 +218,20 @@ if __name__ == "__main__":
     else:
         suites = select_suites(args.suites.split(","))
 
+    artifactorial_token = os.getenv("ARTIFACTORIAL_TOKEN")
+    if not artifactorial_token:
+        print(
+            "Warning: ARTIFACTORIAL_TOKEN environment variable is not net. "
+            "Test artifacts will not be exported and will be lost after test "
+            "completion."
+        )
+
     generate_jobs(
-        Path(sys.path[0]),
-        Path(args.output_directory),
-        suites,
-        args.build,
-        args.git_branch,
-        args.userdata_image_file,
+        working_dir=Path(sys.path[0]),
+        output_dir=Path(args.output_directory),
+        suites=suites,
+        build=args.build,
+        artifactorial_token=artifactorial_token,
+        git_branch=args.git_branch,
+        userdata_image_file=args.userdata_image_file,
     )
