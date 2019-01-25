@@ -1,9 +1,8 @@
+{% from 'partials/base-setup.yaml' import add_multinode_roles %}
 - deploy:
     namespace: droid
     to: fastboot
-    role:
-    - master
-    - worker
+{{ add_multinode_roles(multinode_roles) }}
     timeout:
       minutes: 30
     images:
@@ -36,18 +35,14 @@
 
 - boot:
     namespace: droid
-    role:
-    - master
-    - worker
+{{ add_multinode_roles(multinode_roles) }}
     timeout:
       minutes: 10
     method: fastboot
 
 - test:
     namespace: tlxc
-    role:
-    - master
-    - worker
+{{ add_multinode_roles(multinode_roles) }}
     timeout:
       minutes: 20
     definitions:

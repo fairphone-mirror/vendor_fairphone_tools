@@ -27,6 +27,7 @@
  #      - tags (optionnal): The list of tags required for the worker devices,
  #        takes precedence over the job.tags list. Defaults to no tags.
  #}
+{% set multinode_roles = [ "master", "worker" ] %}
 job_name: fairphone2-{{ build }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
 timeouts:
   job:
@@ -86,10 +87,10 @@ protocols:
 
 actions:
 
-{% include "partials/multinode-all-setup.yaml" %}
+{% include "partials/base-setup.yaml" %}
 
 
-{% include "partials/multinode-all-flash-device-and-boot.yaml" %}
+{% include "partials/base-flash-device-and-boot.yaml" %}
 
 
 {% include "partials/multinode-worker-share-device.yaml" %}

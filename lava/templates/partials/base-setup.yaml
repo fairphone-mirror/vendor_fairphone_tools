@@ -1,10 +1,16 @@
+{% macro add_multinode_roles(roles) %}
+{% if roles is defined %}
+    role:
+{% for role in roles %}
+    - {{ role }}
+{% endfor %}
+{% endif %}
+{% endmacro %}
 - deploy:
     namespace: tlxc
     to: lxc
     os: debian
-    role:
-    - master
-    - worker
+{{ add_multinode_roles(multinode_roles) }}
     timeout:
       minutes: 10
     packages:
@@ -16,9 +22,7 @@
 
 - boot:
     namespace: tlxc
-    role:
-    - master
-    - worker
+{{ add_multinode_roles(multinode_roles) }}
     prompts:
     - 'root@(.*):/#'
     timeout:
@@ -28,9 +32,7 @@
 - test:
     namespace: tlxc
     name: lxc-deploy-adb-keys
-    role:
-    - master
-    - worker
+{{ add_multinode_roles(multinode_roles) }}
     timeout:
       minutes: 5
     definitions:
