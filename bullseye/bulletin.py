@@ -90,7 +90,7 @@ class SecurityPatch(object):
 
         if not self.is_applied():
             print("[BE]: Not yet applied: {}".format(self.get_description()))
-            if self.args.apply_to_branch is not None:
+            if self.args.apply_to_branch:
                 self.apply()
         else:
             print("[BE]: Already applied: {}".format(self.get_description()))
@@ -162,7 +162,7 @@ class SecurityPatch(object):
             self.rollback()
         else:
             print("[BE]:    SUCCESS: applied.".format(self.filename))
-            if not self.args.skip_amend and not self.args.dry_run:
+            if not self.args.skip_amend and not self.args.cleanup_after:
                 self.amend()
 
     def exec_command(self, command):
