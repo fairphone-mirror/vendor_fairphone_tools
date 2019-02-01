@@ -279,18 +279,21 @@ class SecurityBulletin:
                 else False
             )
             if snippet_match:
-                patches.append(
-                    KernelPatch(
-                        self._archive,
-                        item,
-                        "A-" + snippet_match.group("android_id"),
-                        self._manifest,
-                        self._args,
-                        snippet_match.group("subpatch"),
-                        snippet_match.group("kernel"),
-                        snippet_match.group("extra"),
+                try:
+                    patches.append(
+                        KernelPatch(
+                            self._archive,
+                            item,
+                            "A-" + snippet_match.group("android_id"),
+                            self._manifest,
+                            self._args,
+                            snippet_match.group("subpatch"),
+                            snippet_match.group("kernel"),
+                            snippet_match.group("extra"),
+                        )
                     )
-                )
+                except ProjectNotFoundError as e:
+                    print("[BE]: WARNING: {}".format(e))
             elif (
                 platform
                 and "android-{}".format(android_version) in item
@@ -299,11 +302,14 @@ class SecurityBulletin:
                 issues = self._issue_mapping.get(item, None)
                 # TODO: `issues` will always be None, also before the latest
                 # refactoring.
-                patches.append(
-                    PlatformPatch(
-                        self._archive, item, issues, self._manifest, self._args
+                try:
+                    patches.append(
+                        PlatformPatch(
+                            self._archive, item, issues, self._manifest, self._args
+                        )
                     )
-                )
+                except ProjectNotFoundError as e:
+                    print("[BE]: WARNING: {}".format(e))
 
         return patches
 
