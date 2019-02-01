@@ -169,7 +169,6 @@ def define_cmdline_arguments():
         "--git-branch",
         type=str,
         default="staging/fp",
-        dest="git_branch",
         help=(
             "Branch in the qa/test-definitions git repository that test "
             "actions are fetched from."
@@ -180,7 +179,6 @@ def define_cmdline_arguments():
         "--output-directory",
         type=str,
         default=".",
-        dest="output_directory",
         help=(
             "The directory to write the job definitions to. Defaults to the "
             "current directory."
@@ -191,7 +189,6 @@ def define_cmdline_arguments():
         "--userdata-image-file",
         type=str,
         default="/lava-lxc/userdata-cts-prepared_user_based-on-18.05.8.img",
-        dest="userdata_image_file",
         help=(
             "Userdata image file that will be used to reset devices to a clean "
             "state before starting TradeFed reruns. Passing in an empty string "
