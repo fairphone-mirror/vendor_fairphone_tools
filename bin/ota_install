@@ -46,7 +46,7 @@ heredoc
 SERIAL=
 ADB_ARGUMENTS=
 LOG_PREFIX=
-TARGET_DIR=/storage/self/primary/Download
+TARGET_DIR=/mnt/sdcard/Download
 CLICK_REBOOT=false
 UPDATER_ACTIVITY=
 
