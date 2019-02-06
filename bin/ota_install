@@ -184,15 +184,20 @@ log "Waiting for device to be available…"
 
 adb ${ADB_ARGUMENTS} wait-for-device
 
+ANDROID_API_LEVEL="$(adb ${ADB_ARGUMENTS} shell getprop ro.build.version.sdk)"
+
 log "Pushing ${OTA_UPDATE_FILE} to device…"
 
 # `adb push` occasionally fails for unclear reasons. Usually this can be fixed
 # by running the same command again.
 retry_cmd adb ${ADB_ARGUMENTS} push "${OTA_UPDATE_FILE}" "${TARGET_DIR}/"
 
-log "Granting storage read permission to the Updater…"
-adb ${ADB_ARGUMENTS} shell pm grant com.fairphone.updater \
-    android.permission.READ_EXTERNAL_STORAGE
+if [ "${ANDROID_API_LEVEL}" -ge 23 ]; then
+    # Android 6 introduces post-install/run-time permissions.
+    log "Granting storage read permission to the Updater…"
+    adb ${ADB_ARGUMENTS} shell pm grant com.fairphone.updater \
+        android.permission.READ_EXTERNAL_STORAGE
+fi
 
 # The activity was renamed from FairphoneUpdater to UpdaterActivity in v1.39.9
 UPDATER_ACTIVITY=$(adb ${ADB_ARGUMENTS} shell dumpsys package \
