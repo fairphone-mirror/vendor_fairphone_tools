@@ -43,7 +43,7 @@
         BOOT_TIMEOUT_SECS: "480"
         NETWORK_TIMEOUT_SECS: "300"
         ADB_CONNECT_TEST_TIMEOUT_SECS: "60"
-        USERDATA_IMAGE_FILE: "{{ userdata_image_file }}"
+        USERDATA_IMAGE_FILE: "/lava-lxc/userdata.img"
 
 - test:
     namespace: tlxc

@@ -124,7 +124,7 @@ actions:
         FAILURES_PRINTED: "50"
         URL: "https://artifactorial.fairphone.software/artifacts/lava-{{ suite|lower }}/"
         TOKEN: "{{ artifactorial_token }}"
-        USERDATA_IMAGE_FILE: "{{ userdata_image_file }}"
+        USERDATA_IMAGE_FILE: "/lava-lxc/userdata.img"
       name: {{ suite|lower }}
 
 {% include "partials/multinode-master-release-devices.yaml" %}
