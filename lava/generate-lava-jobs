@@ -49,16 +49,71 @@ RESOURCE_HOST = "http://172.16.17.10:8080"
 HOST_IMAGES_ROOT_PATH = PurePosixPath("/opt/fairphone")
 
 
+class HardwareConfig:
+    # pylint: disable=too-few-public-methods
+    """Hardware configuration of a device type.
+
+    A hardware configuration is a specific combination of hardware modules or
+    revisions of those modules. It is only meaningful in context of a specific
+    device type.
+
+    Attributes:
+        name: Name of the configuration.
+        tags: LAVA tags required to select devices of the configuration. May be
+            empty, so that all devices of the current type are selected.
+
+    """
+
+    name: str
+    tags: List[str]
+
+    def __init__(self, name: str, tags: List[str]):
+        """Create a HardwareConfig instance.
+
+        Arguments:
+            name: Name of the configuration.
+            tags: LAVA tags required to select devices of the configuration.
+
+        """
+        self.name = name
+        self.tags = tags
+
+    @classmethod
+    def parse_from_yaml(
+        cls: Type["HardwareConfig"], yaml_hw_configs: Dict[str, Dict[str, Any]]
+    ) -> Dict[str, "HardwareConfig"]:
+        """Parse hardware configurations from device type YAML.
+
+        Arguments:
+            yaml_hw_configs: Nested dictionary from a device type YAML
+                describing available hardware configurations.
+
+        Returns:
+            List of HardwareConfigs representing the values from the original
+            YAML dictionary.
+
+        """
+        return {
+            name: cls(name=name, tags=values["tags"])
+            for name, values in yaml_hw_configs.items()
+        }
+
+
 class DeviceTypeConfig:
     # pylint: disable=too-few-public-methods
     """Configurations and information related to a specific device type.
 
     Attributes:
         device_type: Device type that is configured.
+        hardware_configs:
+            Combinations of hardware components or revisions to run tests on.
+            Each configuration is expressed by a list of LAVA device tags. When
+            requesting a specific configuration, tests will only run on devices
+            that have all tags of the configuration assigned to them.
         upgrade_paths:
-            List of upgrade paths. An upgrade path is a list of build IDs to
-            install on a DUT. The first build is cleanly installed, subsequent
-            builds are upgrades.
+            List of upgrade paths. Upgrade paths are represented here as a list
+            of build IDs, starting from the initial build that is cleanly
+            installed to a device up to the last build on the path.
         builds:
             Dictionary pointing from build IDs to named attributes of those
             builds. This must at least contain all builds that are part of
@@ -70,6 +125,7 @@ class DeviceTypeConfig:
     """
 
     device_type: str
+    hardware_configs: Dict[str, HardwareConfig]
     upgrade_paths: List[List[str]]
     builds: Dict[str, Dict[str, str]]
     otas: Dict[str, Dict[str, Dict[str, str]]]
@@ -95,6 +151,9 @@ class DeviceTypeConfig:
 
         self.device_type = device_type
         try:
+            self.hardware_configs = HardwareConfig.parse_from_yaml(
+                yaml_data["hardware_configs"]
+            )
             self.builds = yaml_data["builds"]
             self.otas = yaml_data["otas"]
             self.upgrade_paths = yaml_data["upgrade_paths"]
@@ -127,6 +186,37 @@ class DeviceTypeConfig:
             for path in self.upgrade_paths
             if build_id in path and path.index(build_id) > 0
         }
+
+    def select_hardware_configs(
+        self, config_names: Optional[List[str]]
+    ) -> List[HardwareConfig]:
+        """Build list of selected hardware configuration names.
+
+        Arguments:
+            config_names: A list of configuration names. If none are given, all
+            but the "generic" one are returned.
+
+        Returns:
+            List of selected and valid hardware configurations.
+
+        """
+        if not config_names:
+            return [
+                config
+                for config in self.hardware_configs.values()
+                if config.name != "generic"
+            ]
+
+        try:
+            return [
+                self.hardware_configs[name] for name in self.hardware_configs
+            ]
+        except KeyError as e:
+            print(
+                "ERROR: Non-existent hardware configuration selected for "
+                "device type {}: {}".format(self.device_type, e)
+            )
+            sys.exit(1)
 
 
 class TestSuite:
@@ -268,12 +358,24 @@ class TestSuite:
         self.git_branch = args.git_branch
         self.artifactorial_token = args.artifactorial_token
 
-    def render(self, template_dir: Path, output_dir: Path):
+    def render(
+        self,
+        template_dir: Path,
+        output_dir: Path,
+        extra_job_name_component: Optional[str] = None,
+        extra_template_kwargs: Optional[Dict[str, Any]] = None,
+    ):
         """Render YAML templates to concrete LAVA test job YAML(s).
 
         Arguments:
             template_dir: Path where YAML templates are stored.
             output_dir: Path where rendered test jobs will be stored in.
+            extra_job_name_component: Add an indicator for the job variant
+                created with extra_template_kwargs to the job name.
+            extra_template_kwargs: Extra template parameters for the test job,
+                allowing to render a variant of what the TestJob instance
+                describes.
+
         """
         env = Environment(
             trim_blocks=True,
@@ -281,15 +383,23 @@ class TestSuite:
             loader=FileSystemLoader(str(template_dir)),
         )
 
+        template_kwargs = {
+            **self._template_kwargs(),
+            **(extra_template_kwargs if extra_template_kwargs else {}),
+        }
+
         for template_filename in self.templates:
             template_path = Path(template_filename)
             template = env.get_template(template_filename)
-            output_basename = self._output_file_basename(template_path.stem)
+            output_basename = self._output_file_basename(
+                template_file_base_name=template_path.stem,
+                extra_job_name_component=extra_job_name_component,
+            )
             output_file = output_dir / "{}{}".format(
                 output_basename, template_path.suffix
             )
             with output_file.open("w") as out:
-                out.write(template.render(**self._template_kwargs()))
+                out.write(template.render(**template_kwargs))
 
     def _template_kwargs(self) -> Dict[str, Any]:
         """Define extra variables for YAML template rendering.
@@ -312,21 +422,52 @@ class TestSuite:
             "deploy_img_root_path": HOST_IMAGES_ROOT_PATH,
         }
 
-    def _output_file_basename(self, template_file_base_name: str) -> str:
-        # pylint: disable=no-self-use
-        # no-self-use: self available for overriding methods
+    def _output_file_basename(
+        self,
+        template_file_base_name: str,
+        extra_job_name_component: Optional[str] = None,
+    ) -> str:
         """Build the base name for the output file to write.
 
         This name shall be unique for each test instance across device types,
         hardware configurations, test suites and instances of test suites.
 
+        Subclasses can override _output_file_job_name to adjust the final,
+        job-specific part of the name.
+
         Arguments:
             template_file_base_name:
                 Base name of the template file that is to be rendered.
+            extra_job_name_component:
+                Part of the job name that indicates a specific variant of the
+                test.
 
         Returns:
-            Base name of the rendered output file. By default this just reuses
-            the name of the template.
+            Base name of the rendered output file.
+
+        """
+        extra_component_formatted = (
+            "{}-".format(extra_job_name_component)
+            if extra_job_name_component
+            else ""
+        )
+        return "{}-{}{}-{}".format(
+            self.device_type,
+            extra_component_formatted,
+            self.build,
+            self._output_file_job_name(template_file_base_name),
+        )
+
+    def _output_file_job_name(self, template_file_base_name: str) -> str:
+        # pylint: disable=no-self-use
+        """Part of the output file name that describes the test job.
+
+        Arguments:
+            template_file_base_name: Base name of the template file that is to
+                be rendered.
+
+        Returns:
+            Job indicator that will be part of the complete output file name.
 
         """
         return template_file_base_name
@@ -536,10 +677,9 @@ class UpgradePathTestSuite(TestSuite):
             )
         )
 
-    def _output_file_basename(self, template_file_base_name: str) -> str:
-        return "{}_{}_from_{}".format(
-            super()._output_file_basename(template_file_base_name),
-            self.path[-1],
+    def _output_file_job_name(self, template_file_base_name: str) -> str:
+        return "{}_from_{}".format(
+            super()._output_file_job_name(template_file_base_name),
             "_".join(self.path[0:-1]),
         )
 
@@ -583,6 +723,10 @@ class TestSuiteManager:
         if any(not suite.check_args(args) for suite in selected_suites):
             return False
 
+        hardware_configs = device_type_config.select_hardware_configs(
+            args.hardware_configurations
+        )
+
         instances = list(
             itertools.chain.from_iterable(
                 suite.instantiate(
@@ -592,8 +736,14 @@ class TestSuiteManager:
             )
         )
 
-        for instance in instances:
-            instance.render(template_dir=template_dir, output_dir=output_dir)
+        for hardware_config in hardware_configs:
+            for instance in instances:
+                instance.render(
+                    template_dir=template_dir,
+                    output_dir=output_dir,
+                    extra_job_name_component=hardware_config.name,
+                    extra_template_kwargs={"hardware_config": hardware_config},
+                )
 
         return True
 
@@ -704,6 +854,20 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         type=str,
         default="fairphone2",
         help="LAVA device type to run tests on.",
+    )
+    parser.add_argument(
+        "--hardware-configurations",
+        type=parse_args_list_or_all,
+        default="all",
+        help=(
+            "Hardware configurations of the selected device type to run tests "
+            'on. This is "all", "generic" or a comma-separated list of '
+            "configuration names. A hardware configuration is a selection of "
+            'specific hardware components or revisions. "generic" lets tests'
+            "run on any device of the selected device type, regardless of its"
+            "configuration. Otherwise, all tests suites are instantiated for "
+            "all selected hardware configurations."
+        ),
     )
     parser.add_argument(
         "--android-release",

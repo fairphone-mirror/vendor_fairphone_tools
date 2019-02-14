@@ -7,4 +7,4 @@
  #}
 {% extends "multinode-tradefed-xts.yaml" %}
 {% set suite = "CTS" %}
-{% set job = {"command": "run cts --disable-reboot", "retry_command": "run cts --disable-reboot", "timeout": 48, "tags": ["fp2_0", "cts-dualsim", "microsd"], "worker": {"amount": 2}} %}
+{% set job = {"command": "run cts --disable-reboot", "retry_command": "run cts --disable-reboot", "timeout": 48, "tags": ["cts-dualsim", "microsd"], "worker": {"amount": 2}} %}

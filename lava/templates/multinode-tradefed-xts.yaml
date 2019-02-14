@@ -28,7 +28,7 @@
  #        takes precedence over the job.tags list. Defaults to no tags.
  #}
 {% set multinode_roles = [ "master", "worker" ] %}
-job_name: {{ device_type }}-{{ build }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
+job_name: {{ device_type }}-{{ hardware_config.name }}-{{ build }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
 timeouts:
   job:
     hours: {{ job.timeout + 2 }}
@@ -55,16 +55,7 @@ protocols:
         device_type: {{ device_type }}
         timeout:
           minutes: 30
-        tags:
-        {% if job.master and job.master.tags %}
-        {% for tag in job.master.tags %}
-          - {{ tag }}
-        {% endfor %}
-        {% elif job.tags %}
-        {% for tag in job.tags %}
-          - {{ tag }}
-        {% endfor %}
-        {% endif %}
+        tags: {{ hardware_config.tags + job.tags|default([]) }}
       worker:
         expect_role: master
         host_role: master
@@ -74,16 +65,7 @@ protocols:
         device_type: {{ device_type }}
         timeout:
           minutes: 30
-        tags:
-        {% if job.worker and job.worker.tags %}
-        {% for tag in job.worker.tags %}
-          - {{ tag }}
-        {% endfor %}
-        {% elif job.tags %}
-        {% for tag in job.tags %}
-          - {{ tag }}
-        {% endfor %}
-        {% endif %}
+        tags: {{ hardware_config.tags + job.tags|default([]) }}
 
 actions:
 

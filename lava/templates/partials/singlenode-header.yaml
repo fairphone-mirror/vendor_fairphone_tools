@@ -1,4 +1,4 @@
-job_name: {{ job_name|default(device_type + "-" + build + "-" + suite) }}
+job_name: {{ job_name|default(device_type + "-" + hardware_config.name + "-" + build + "-" + suite) }}
 device_type: {{ device_type }}
 timeouts:
   job:
@@ -6,6 +6,8 @@ timeouts:
 priority: medium
 visibility: public
 reboot_to_fastboot: false
+
+tags: {{ hardware_config.tags + test_suite_tags|default([]) }}
 
 protocols:
   lava-lxc:

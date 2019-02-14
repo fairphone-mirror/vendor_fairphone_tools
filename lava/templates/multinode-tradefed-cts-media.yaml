@@ -7,4 +7,4 @@
  #}
 {% extends "multinode-tradefed-xts.yaml" %}
 {% set suite = "CTS" %}
-{% set job = {"command": "run cts --disable-reboot --include-filter CtsMediaTestCases", "retry_command": "run cts --disable-reboot", "timeout": 24, "tags": ["fp2_0", "nosim"], "name_extra": "-Media"} %}
+{% set job = {"command": "run cts --disable-reboot --include-filter CtsMediaTestCases", "retry_command": "run cts --disable-reboot", "timeout": 24, "tags": ["nosim"], "name_extra": "-Media"} %}

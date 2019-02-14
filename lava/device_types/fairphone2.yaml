@@ -1,3 +1,11 @@
+hardware_configs:
+  generic:
+    tags: []
+  fp2_0:
+    tags: [ fp2_0 ]
+  fp2_5:
+    tags: [ fp2_5 ]
+
 builds:
   # Fairphone OS ("GMS")
   gms76-1.13.0:
