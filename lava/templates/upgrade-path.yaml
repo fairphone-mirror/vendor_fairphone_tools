@@ -15,7 +15,7 @@
  #  - artifactorial_token: Secret token for Artifactorial authentication.
  #}
 {% set deploy_build = upgrade_path.path[0] %}
-{% set job_name = "fairphone2-" + build + "-" + suite + "-from-" + deploy_build %}
+{% set job_name = device_type + "-" + build + "-" + suite + "-from-" + deploy_build %}
 {% set timeout = upgrade_path.job_timeout_hours %}
 {% include "partials/singlenode-header.yaml" %}
 

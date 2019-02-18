@@ -28,7 +28,7 @@
  #        takes precedence over the job.tags list. Defaults to no tags.
  #}
 {% set multinode_roles = [ "master", "worker" ] %}
-job_name: fairphone2-{{ build }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
+job_name: {{ device_type }}-{{ build }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
 timeouts:
   job:
     hours: {{ job.timeout + 2 }}
@@ -39,12 +39,12 @@ reboot_to_fastboot: false
 protocols:
   lava-lxc:
     master:
-      name: lxc-fairphone2-xts-master
+      name: lxc-{{ device_type }}-xts-master
       template: debian
       distribution: debian
       release: stretch
     worker:
-      name: lxc-fairphone2-xts-worker
+      name: lxc-{{ device_type }}-xts-worker
       template: debian
       distribution: debian
       release: stretch
@@ -52,7 +52,7 @@ protocols:
     roles:
       master:
         count: 1
-        device_type: fairphone2
+        device_type: {{ device_type }}
         timeout:
           minutes: 30
         tags:
@@ -71,7 +71,7 @@ protocols:
         count: {% if job.worker and job.worker.amount %}{{ job.worker.amount }}
           {% else %}0
           {% endif %}
-        device_type: fairphone2
+        device_type: {{ device_type }}
         timeout:
           minutes: 30
         tags:
