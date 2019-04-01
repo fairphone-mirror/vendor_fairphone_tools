@@ -852,7 +852,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--device-type",
         type=str,
-        default="fairphone2",
+        default="fairphone-fp2",
         help="LAVA device type to run tests on.",
     )
     parser.add_argument(
