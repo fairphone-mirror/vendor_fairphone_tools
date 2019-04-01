@@ -9,29 +9,29 @@
       minutes: 30
     images:
       rpm:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/rpm.mbn
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/rpm.mbn"
       sbl1:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/sbl1.mbn
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/sbl1.mbn"
       tz:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/tz.mbn
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/tz.mbn"
       modem:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/NON-HLOS.bin
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/NON-HLOS.bin"
       aboot:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/emmc_appsboot.mbn
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/emmc_appsboot.mbn"
       splash:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/splash.img.xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/splash.img.xz"
         compression: xz
       boot:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/boot.img.xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/boot.img.xz"
         compression: xz
       recovery:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/recovery.img.xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/recovery.img.xz"
         compression: xz
       system:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/rel/{{ deploy_build }}-factory/system.img.xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/system.img.xz"
         compression: xz
       userdata:
-        url: file://{{ deploy_img_root_path }}/{{ device_type }}/automation/android-{{ deploy_android_release }}/userdata.img.xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/automation/android-{{ deploy_android_release }}/userdata.img.xz"
         compression: xz
     os: debian
 

@@ -419,7 +419,7 @@ class TestSuite:
             "suite": self.name,
             "git_branch": self.git_branch,
             "artifactorial_token": self.artifactorial_token,
-            "deploy_img_root_path": HOST_IMAGES_ROOT_PATH,
+            "resource_host_base_url": RESOURCE_HOST
         }
 
     def _output_file_basename(
