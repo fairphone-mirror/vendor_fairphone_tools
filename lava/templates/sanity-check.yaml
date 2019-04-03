@@ -13,10 +13,9 @@
  #  - artifactorial_token: Secret token for authenticating at Artifactorial.
  #}
 {% set timeout = 2 %}
+{% set test_suite_tags = ["viser-license"] %}
 {% include "partials/singlenode-header.yaml" %}
 
-tags:
-  - viser-license
 
 
 actions:

@@ -1,5 +1,5 @@
-job_name: {{ job_name|default("fairphone2-" + build + "-" + suite) }}
-device_type: fairphone2
+job_name: {{ job_name|default(device_type + "-" + hardware_config.name + "-" + build + "-" + suite) }}
+device_type: {{ device_type }}
 timeouts:
   job:
     hours: {{ timeout }}
@@ -7,9 +7,11 @@ priority: medium
 visibility: public
 reboot_to_fastboot: false
 
+tags: {{ hardware_config.tags + test_suite_tags|default([]) }}
+
 protocols:
   lava-lxc:
-    name: lxc-fairphone2
+    name: lxc-{{ device_type }}
     template: debian
     distribution: debian
     release: stretch

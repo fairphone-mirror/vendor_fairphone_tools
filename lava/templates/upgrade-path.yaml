@@ -15,15 +15,13 @@
  #  - artifactorial_token: Secret token for Artifactorial authentication.
  #}
 {% set deploy_build = upgrade_path.path[0] %}
-{% set job_name = "fairphone2-" + build + "-" + suite + "-from-" + deploy_build %}
+{% set job_name = device_type + "-" + build + "-" + suite + "-from-" + deploy_build %}
+{% if upgrade_path.execute_sanity %}
+{% set test_suite_tags = ["viser-license"] %}
+{% endif %}
 {% set timeout = upgrade_path.job_timeout_hours %}
 {% include "partials/singlenode-header.yaml" %}
 
-
-{% if upgrade_path.execute_sanity %}
-tags:
-  - viser-license
-{% endif %}
 
 actions:
 {% set deploy_android_release = upgrade_path.builds[deploy_build].android_version %}
