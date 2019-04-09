@@ -31,7 +31,6 @@
 
 - test:
     namespace: tlxc
-    name: lxc-deploy-adb-keys
 {{ add_multinode_roles(multinode_roles) }}
     timeout:
       minutes: 5

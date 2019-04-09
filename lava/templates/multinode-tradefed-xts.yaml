@@ -57,8 +57,6 @@ protocols:
           minutes: 30
         tags: {{ hardware_config.tags + job.tags|default([]) }}
       worker:
-        expect_role: master
-        host_role: master
         count: {% if job.worker and job.worker.amount %}{{ job.worker.amount }}
           {% else %}0
           {% endif %}
