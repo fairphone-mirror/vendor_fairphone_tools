@@ -817,7 +817,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         default="all",
         help=(
             "A comma-separated list of test suites to generate LAVA jobs for."
-            'Accepts "cts", "gts", "sts", "SanityCheck", "UpgradePath", or the'
+            'Accepts "cts", "gts", "sts", "SanityCheck", "UpgradePath", or the '
             'default "all".'
         ),
     )
