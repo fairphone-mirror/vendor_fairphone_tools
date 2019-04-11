@@ -1,2 +1,3 @@
 Jinja2~=2.10
+lavacli~=0.9.5
 PyYAML~=3.13

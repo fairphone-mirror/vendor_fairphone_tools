@@ -39,32 +39,26 @@ Additionally, following Fairphone-internal test suites are supported:
 
 ## How to use
 
+This assumes that you have a `lavacli` identity set up; see below for details.
+
     $ virtualenv -p python3 .venv
     $ . ./.venv/bin/activate
     $ pip install -r requirements.txt
-    $ ./generate-lava-jobs --output-directory 18.09.1-jobs 18.09.1-gms-26bdb2b5
+    $ ./generate-lava-jobs --output-directory <OUTPUT_DIR> <BUILD_ID>
+    $ lavacli -i <IDENTITY> jobs submit <OUTPUT_DIR>/*
 
-## Submitting jobs to LAVA
+## Setting up a lavacli identity
 
 LAVA implements an [XML-RPC API](https://validation.linaro.org/api/help/) for
-controlling the LAVA scheduler, fetching results and more. `lava-tool` provides
+controlling the LAVA scheduler, fetching results and more. `lavacli` provides
 command line access to many of these API functions, including submitting jobs.
-It is available in the Ubuntu and Debian repositories. Don't use the pip
-version, it has not been maintained for some time. Version 0.24 or later should
-work fine.
 
-    $ apt install lava-tool
-
-Set up lava-tool's access to the API:
+Set up API access for `lavacli`:
 
 1. Assuming your LAVA host address is `https://lavahost/` and your user name is
     `lavauser`.
 2. Create an API authentication token in LAVA on `https://lavahost/api/tokens/`.
-3. Add an authentication endpoint to lava-tool for your LAVA host. It will
-    prompt you for the access token.
+3. Add an identity to `lavacli` for your user and LAVA instance. `<IDENTITY>` is
+   an arbitrary name for you to locally identify your setup.
 
-        $ lava-tool auth-add https://lavauser@lavahost/RPC2/
-
-Finally use that endpoint to submit YAML job definitions:
-
-    $ lava-tool submit-job https://lavauser@lavahost/RPC2/ 18.09.1-jobs/multinode-tradefed-cts-appsecurityhost.yaml
+        $ lavacli identities add --uri http://lavahost/RPC2 --username lavauser --token <TOKEN> <IDENTITY>
