@@ -15,7 +15,19 @@
 # limitations under the License.
 #
 
-# Check https://partner-android.googlesource.com on how to set up access
+# Update internal projects with upstream partner security branches
+#
+# This script allows to fetch Google's Android partner security branches and
+# push them to our internal Gerrit. Access to upstream partner branches is
+# restricted to authorized users. Check https://partner-android.googlesource.com
+# on how to set up access.
+#
+# To use the tool, run the following command in the root of the Android tree:
+#
+# repo --no-pager forall -vpc \
+#     "$(pwd)/vendor/fairphone/tools/bin/fetch-and-push-partner" | \
+#     tee fetch-and-push-partner-$(date +"%Y-%m-%d_%H-%M-%S").log
+#
 
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
 AOSP_PARTNER_BASE_URL=https://partner-android.googlesource.com
