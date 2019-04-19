@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2018 Fairphone B.V.
+# Copyright 2018-2019 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -419,7 +419,7 @@ class TestSuite:
             "suite": self.name,
             "git_branch": self.git_branch,
             "artifactorial_token": self.artifactorial_token,
-            "resource_host_base_url": RESOURCE_HOST
+            "resource_host_base_url": RESOURCE_HOST,
         }
 
     def _output_file_basename(
@@ -528,7 +528,11 @@ class STS(TradefedTestSuite):
         RESOURCE_HOST,
         "android/sts/android-sts-7.1.2_201902-linux-arm-no-password.zip",
     )
-    templates = ["multinode-tradefed-sts.yaml"]
+    templates = [
+        "multinode-tradefed-sts-host.yaml",
+        "multinode-tradefed-sts-securitybulletinhost.yaml",
+        "multinode-tradefed-sts-security.yaml",
+    ]
 
 
 class SanityCheck(TestSuite):

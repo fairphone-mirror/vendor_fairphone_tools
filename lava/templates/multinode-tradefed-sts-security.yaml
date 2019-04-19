@@ -1,0 +1,11 @@
+{#
+ # LAVA template definition to run the Security STS module on a DUT.
+ #
+ # Template parameters:
+ #  - build: The software build, e.g. "18.09.0-gms-0638cf82".
+ #  - version: The STS version, e.g. "7.1.2_201810".
+ #}
+{% extends "multinode-tradefed-xts.yaml" %}
+{% set suite = "STS" %}
+{% set build = build ~ "-userdebug" %}
+{% set job = {"command": "run sts-engbuild -m CtsSecurityTestCases", "retry_command": "run sts-engbuild", "timeout": 24, "tags": ["cts-dualsim", "microsd"], "name_extra": "-Security"} %}
