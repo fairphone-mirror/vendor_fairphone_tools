@@ -3,6 +3,7 @@ black >= 18.6b4, < 19
 flake8 ~= 3.6
 flake8-colors
 flake8-docstrings
+mypy ~= 0.701
 pep8-naming
 pylint ~= 2.1
 sphinx ~= 1.8

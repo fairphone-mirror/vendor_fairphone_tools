@@ -52,11 +52,19 @@ Let [Black](https://black.readthedocs.io) format Python files for you.
     $ black <file>
 
 Trust that the linting tools ([flake8](http://flake8.pycqa.org/en/latest/) and
-[pylint](https://pylint.readthedocs.io/en/latest/)) know better and follow
-their advice.
+[pylint](https://pylint.readthedocs.io/en/latest/)) know better and follow their
+advice.
 
     $ flake8 <file>
     $ pylint <file>
+
+Additionally, run [mypy](http://mypy-lang.org/) for validating type hinting.
+However, this does not fit in all contexts and mypy has limitations in specific
+situations. Consider using type hints unless it is too hard of a burden. If
+using type hints, also consider using `mypy`'s strict mode. It provides extra
+checks, including calls from typed contexts to untyped ones etc.
+
+    $ mypy [--strict] <file>
 
 
 ## License
