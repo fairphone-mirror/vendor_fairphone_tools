@@ -38,6 +38,7 @@ import argparse
 from pathlib import Path
 
 from lava_config_definitions import LAVAInstanceConfigDeployer
+import lava_config_def_generator
 
 
 def deploy(args: argparse.Namespace) -> None:
@@ -47,6 +48,13 @@ def deploy(args: argparse.Namespace) -> None:
         lavacli_identity=args.identity,
     )
     deployer.configure()
+
+
+def dump_devices(args: argparse.Namespace) -> None:
+    """Entry point of the dump devices subcommand."""
+    lava_config_def_generator.dump_devices(
+        lavacli_identity=args.identity, dump_all=args.all
+    )
 
 
 def build_cmdline_arguments() -> argparse.ArgumentParser:
@@ -87,6 +95,25 @@ def build_cmdline_arguments() -> argparse.ArgumentParser:
             "Path to the YAML file that defines the LAVA instance "
             "configuration that will be deployed."
         ),
+    )
+
+    dump_parser = sub_parsers.add_parser(
+        "dump",
+        help=(
+            "Helper for dumping information from an existing LAVA instance to "
+            "a format expected by the `deploy` subcommand."
+        ),
+    )
+    dump_sub_parsers = dump_parser.add_subparsers(title="subcommands")
+    parser_dump_devices = dump_sub_parsers.add_parser(
+        "devices", help="Extract the list of devices from a LAVA instance."
+    )
+    parser_dump_devices.set_defaults(func=dump_devices)
+    parser_dump_devices.add_argument(
+        "-a",
+        "--all",
+        action="store_true",
+        help="List all devices. Retired devices are excluded by default.",
     )
 
     return parser
