@@ -45,7 +45,7 @@ from jinja2 import Environment, FileSystemLoader
 import yaml
 
 
-RESOURCE_HOST = "http://172.16.17.10:8080"
+RESOURCE_HOST = "http://172.16.17.12:8080"
 HOST_IMAGES_ROOT_PATH = PurePosixPath("/opt/fairphone")
 
 
