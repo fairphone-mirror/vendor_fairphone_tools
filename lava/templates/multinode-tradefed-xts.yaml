@@ -28,7 +28,7 @@
  #        takes precedence over the job.tags list. Defaults to no tags.
  #}
 {% set multinode_roles = [ "master", "worker" ] %}
-job_name: {{ device_type }}-{{ hardware_config.name }}-{{ build }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
+job_name: {{ device_type }}-{{ hardware_config.name }}-{{ dev_build|default(build) }}-{{ suite }}-{{ version }}{{ job.name_extra|default('') }}
 timeouts:
   job:
     hours: {{ job.timeout + 2 }}

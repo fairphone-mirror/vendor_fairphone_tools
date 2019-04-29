@@ -1,4 +1,3 @@
-{% set deploy_build = deploy_build|default(build) %}
 {% set deploy_android_release = deploy_android_release|default(android_release) %}
 {% from 'partials/base-setup.yaml' import add_multinode_roles %}
 - deploy:
@@ -8,24 +7,37 @@
     timeout:
       minutes: {{ image_deploy_timeout_minutes }}
     images:
+      {% if deploy_build %}
+        {% if dev_build %}
+          {# In upgrade path test: dev builds are not supported and ignored. #}
+          {% set dev_build = None %}
+        {% endif %}
+        {% set build = deploy_build %}
+      {% endif %}
+      {% set radio_images_path = 'rel/' + build + '-factory' %}
+      {% if dev_build %}
+        {% set system_images_path = 'dev/' + dev_build %}
+      {% else %}
+        {% set system_images_path = radio_images_path %}
+      {% endif %}
       rpm:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/rpm.mbn"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ radio_images_path }}/rpm.mbn"
       sbl1:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/sbl1.mbn"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ radio_images_path }}/sbl1.mbn"
       tz:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/tz.mbn"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ radio_images_path }}/tz.mbn"
       modem:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/NON-HLOS.bin"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ radio_images_path }}/NON-HLOS.bin"
       aboot:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/emmc_appsboot.mbn"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ radio_images_path }}/emmc_appsboot.mbn"
       splash:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/splash.img"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ radio_images_path }}/splash.img"
       boot:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/boot.img"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ system_images_path }}/boot.img"
       recovery:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/recovery.img"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ system_images_path }}/recovery.img"
       system:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/system.img"
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ system_images_path }}/system.img"
       userdata:
         url: "{{ resource_host_base_url }}/{{ device_type }}/automation/android-{{ deploy_android_release }}/userdata.img.xz"
         compression: xz

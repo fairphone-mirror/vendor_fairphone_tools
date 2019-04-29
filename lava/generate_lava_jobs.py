@@ -616,6 +616,13 @@ class UpgradePathTestSuite(TestSuite):
         if not super().check_args(args):
             return False
 
+        if args.dev_build:
+            print(
+                "DEV_BUILD parameter cannot be combined with UpgradePath test "
+                'suite (may be implicitly selected with "all" suites).'
+            )
+            return False
+
         if "viser_scenarios_data_url" not in args:
             print(
                 "INFO: viser_scenarios_data_url not specified. UpgradePath "
@@ -731,13 +738,20 @@ class TestSuiteManager:
             )
         )
 
+        extra_template_kwargs = (
+            {"dev_build": args.dev_build} if args.dev_build else {}
+        )
+
         for hardware_config in hardware_configs:
             for instance in instances:
                 instance.render(
                     template_dir=template_dir,
                     output_dir=output_dir,
                     extra_job_name_component=hardware_config.name,
-                    extra_template_kwargs={"hardware_config": hardware_config},
+                    extra_template_kwargs={
+                        **extra_template_kwargs,
+                        "hardware_config": hardware_config,
+                    },
                 )
 
         return True
@@ -822,6 +836,21 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         help=(
             'The software build to test, e.g. "18.09.0-gms-0638cf82". When '
             "testing an upgrade path, this is the final build on the path."
+        ),
+    )
+    parser.add_argument(
+        "-d",
+        "--dev-build",
+        type=str,
+        help=(
+            "Generate jobs for a development build: system, boot and recovery "
+            "images will be downloaded from the `dev/<DEV_BUILD>/` folder on "
+            "the LAVA data host. All other images will still be downloaded "
+            "from the `rel/<BUILD>-factory/` folder, assuming that radio "
+            "images and similar are usually not built during development. "
+            "Additionally, <DEV_BUILD> will appear in the test jobs names "
+            "instead of <build>.\n"
+            "This parameter is only compatible with single-build test suites."
         ),
     )
     parser.add_argument(

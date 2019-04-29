@@ -1,4 +1,4 @@
-job_name: {{ job_name|default(device_type + "-" + hardware_config.name + "-" + build + "-" + suite) }}
+job_name: {{ job_name|default(device_type + "-" + hardware_config.name + "-" + dev_build|default(build) + "-" + suite) }}
 device_type: {{ device_type }}
 timeouts:
   job:
