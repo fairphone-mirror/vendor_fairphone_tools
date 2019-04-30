@@ -56,8 +56,10 @@ VERBOSE="${VERBOSE:-}"
 DEBUG="${DEBUG:-}"
 DRY_RUN="${DRY_RUN:-}" #'--dry-run'. If set, run ssh/git commands without modify remote.
 
-FAIRPHONE_REMOTE_URL="review.fairphone.software"
-FAIRPHONE_REMOTE_PORT="29418"
+TARGET_GERRIT_NAME="${TARGET_GERRIT_NAME:-fairphone}"
+TARGET_GERRIT_URL="${TARGET_GERRIT_URL:-review.fairphone.software}"
+TARGET_GERRIT_PORT="${TARGET_GERRIT_PORT:-29418}"
+TARGET_GERRIT_PARENT_PROJECT="${TARGET_GERRIT_PARENT_PROJECT:-Marshmallow}"
 
 
 # Check if a reference exists on project remote.
@@ -150,9 +152,10 @@ _git_fetch()
 }
 
 
-# Push a reference to the remote 'fairphone'.
+# Push a reference to the remote gerrit.
 #
 # Globals:
+#   TARGET_GERRIT_NAME
 #   DRY_RUN
 # Arguments:
 #   ref_spec    Specify what destination ref to update with what source object.
@@ -163,27 +166,28 @@ _git_push()
     local ref_spec="$1"
 
     local result=0
-    git push ${DRY_RUN} fairphone "${ref_spec}" || result=$?
+    git push ${DRY_RUN} "${TARGET_GERRIT_NAME}" "${ref_spec}" || result=$?
 
     case $result in
         0)
             ;;
         128)
-            remote_url="$(git config --get remote.fairphone.url)"
+            remote_url="$(git config --get "remote.${TARGET_GERRIT_NAME}.url")"
             log_e "${remote_url} is not a valid remote."
             ;;
         *)
-            log_e "[$result]: Error pushing ${ref_spec} to fairphone."
+            log_e "[$result]: Error pushing ${ref_spec} to \
+${TARGET_GERRIT_NAME}."
             ;;
     esac
 }
 
 
-# Run a gerrit command on the fairphone gerrit server.
+# Run a gerrit command on the remote gerrit server.
 #
 # Globals:
-#   FAIRPHONE_REMOTE_PORT
-#   FAIRPHONE_REMOTE_URL
+#   TARGET_GERRIT_PORT
+#   TARGET_GERRIT_URL
 # Arguments:
 #   cmd    The gerrit command
 # Returns:
@@ -191,7 +195,7 @@ _git_push()
 _ssh_gerrit()
 {
     local result=0
-    ssh -p "${FAIRPHONE_REMOTE_PORT}" "${FAIRPHONE_REMOTE_URL}" gerrit $@ \
+    ssh -p "${TARGET_GERRIT_PORT}" "${TARGET_GERRIT_URL}" gerrit $@ \
         || result=$?
 
     case $result in
@@ -232,51 +236,53 @@ git_grep () {
 }
 
 
-# Add remote 'fairphone' to project if missing.
+# Add remote gerrit to local git project if missing.
 #
 # Globals:
-#   FAIRPHONE_REMOTE_PORT
-#   FAIRPHONE_REMOTE_URL
+#   TARGET_GERRIT_NAME
+#   TARGET_GERRIT_PORT
+#   TARGET_GERRIT_URL
 #   REPO_PROJECT
 # Arguments:
 #   None
 # Returns:
 #   None
-add_fairphone_remote()
+add_git_remote()
 {
-    if [ -z "$(git config --get remote.fairphone.url)" ] ; then
-        log_i "Adding remote 'fairphone' to ${REPO_PROJECT}"
-        local gerrit="ssh://${FAIRPHONE_REMOTE_URL}:${FAIRPHONE_REMOTE_PORT}"
-        git remote add fairphone "${gerrit}/${REPO_PROJECT}"
+    if [ -z "$(git config --get "remote.${TARGET_GERRIT_NAME}.url")" ] ; then
+        log_i "Adding remote '${TARGET_GERRIT_NAME}' to ${REPO_PROJECT}"
+        local gerrit="ssh://${TARGET_GERRIT_URL}:${TARGET_GERRIT_PORT}"
+        git remote add "${TARGET_GERRIT_NAME}" "${gerrit}/${REPO_PROJECT}"
     fi
 }
 
 
-# Add missing project to remote 'fairphone' if missing.
+# Add missing project to remote gerrit if missing.
 #
 # Globals:
-#   FAIRPHONE_REMOTE_URL
+#   TARGET_GERRIT_URL
 #   REPO_PROJECT
 #   DRY_RUN
 # Arguments:
 #   None
 # Returns:
 #   None
-add_project_to_fairphone_remote()
+add_project_to_gerrit()
 {
     # Does project exist on remote?
     [ -n "$(_ssh_gerrit ls-projects -r ^${REPO_PROJECT}$)" ] && return
 
     if [ -z "${DRY_RUN}" ] ; then
         local result=0
-        _ssh_gerrit create-project "${REPO_PROJECT}" -p Marshmallow \
-            || result=$?
+        _ssh_gerrit create-project "${REPO_PROJECT}" \
+            -p "${TARGET_GERRIT_PARENT_PROJECT}" || result=$?
         if [ $result -eq 0 ] ; then
-            log_i " ${REPO_PROJECT} added to ${FAIRPHONE_REMOTE_URL}"
+            log_i " ${REPO_PROJECT} added to ${TARGET_GERRIT_URL}"
         fi
     else
         # No dry-run options exists for 'gerrit create-project'
-        log_i "ssh gerrit create-project ${REPO_PROJECT} -p Marshmallow"
+        log_i "ssh gerrit create-project ${REPO_PROJECT} -p \
+${TARGET_GERRIT_PARENT_PROJECT}"
     fi
 }
 
@@ -358,19 +364,20 @@ remove_shallow_clone()
 }
 
 
-# Push a reference to the remote 'fairphone'.
+# Push a reference to the remote gerrit.
 #
 # If the branch exists both locally and on remote, we default to pushing the
 # local branch.
 #
 # Globals:
+#   TARGET_GERRIT_NAME
 #   REPO_REMOTE
 # Arguments:
 #   branch_src       Name of the local or remote branch to push.
 #   branch_target    Name of the target branch to push to.
 # Returns:
 #   None
-push_branch_to_fairphone()
+push_branch_to_gerrit()
 {
     local branch_src="$1"
     local branch_target="$2"
@@ -402,15 +409,15 @@ push_branch_to_fairphone()
 }
 
 
-# Push a tag to the remote 'fairphone'.
+# Push a tag to the remote gerrit.
 #
 # Globals:
-#   None
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   Tag    Name of the tag to push.
 # Returns:
 #   None
-push_tag_to_fairphone()
+push_tag_to_gerrit()
 {
     local tag="refs/tags/$1"
     [ -n "${tag}" ] || log_e 'Missing tag parameter'

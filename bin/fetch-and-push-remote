@@ -19,6 +19,10 @@
 # DEBUG
 # DRY_RUN
 # SHELL_LIBS
+# TARGET_GERRIT_NAME
+# TARGET_GERRIT_URL
+# TARGET_GERRIT_PORT
+# TARGET_GERRIT_PARENT_PROJECT
 # VERBOSE
 
 set -e
@@ -26,13 +30,19 @@ set -e
 export SHELL_LIBS="$(dirname $(readlink -f $0))/../shell-libs"
 . "${SHELL_LIBS}/utils.sh"
 
+
+TARGET_GERRIT_NAME="fairphone"
+TARGET_GERRIT_URL="review.fairphone.software"
+TARGET_GERRIT_PORT="29418"
+TARGET_GERRIT_PARENT_PROJECT="Marshmallow"
+
 _usage() {
     cat <<heredoc
-Fetch branches and tags from a remote and push to Fairphone's hosted Android
-projects. Missing projects will be created if needed.
+Fetch branches and tags from a source remote gerrit and push to projects in a
+target gerrit. Missing projects will be created if needed.
 
 Locally defined branches and tags based on the remote's manifest project
-revisions can also be created and pushed to the fairphone remote.
+revisions can also be created and pushed to the target remote.
 
 Usage:
 $0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
@@ -46,10 +56,21 @@ Options:
 -m,  --manifest MANIFEST        : Local hosted remote manifest found in
                                   ".repo/manifests/". Used for initialising the
                                   local tree (see also --skip-init).
+-gn, --target-gerrit-name NAME  : Git remote name of the target gerrit.
+                                  Default: "${TARGET_GERRIT_NAME}"
+-gu, --target-gerrit-url URL    : URL of the target gerrit. Only access via ssh
+                                  is supported at the moment.
+                                  Default: "${TARGET_GERRIT_URL}"
+-gp, --target-gerrit-port PORT  : Port of the target gerrit.
+                                  Default: ${TARGET_GERRIT_PORT}
+-pp, --target-gerrit-parent-project PARENT_PROJECT
+                                  Parent for project that need to be created on
+                                  the target gerrit.
+                                  Default: "${TARGET_GERRIT_PARENT_PROJECT}"
 -nb, --new-branch NEW_BRANCH    : New branch to create and push.
 -rb, --remote-branch REMOTE_BRANCH TARGET_BRANCH
                                 : Names of remote branch to fetch and target
-                                  branch to push to remote 'fairphone'.
+                                  branch to push to target gerrit.
 -nt, --new-tag NEW_TAG          : Name of a new tag to create and push.
 -rt, --remote-tag REMOTE_TAG    : Name of remote tag to fetch and import.
 -g, --groups "<group>,..."      : Quote enclosed, comma separated, manifest
@@ -112,11 +133,15 @@ _init_projects()
 
 repo_forall='repo --no-pager forall --abort-on-errors --verbose'
 
-# Add remote 'fairphone' and create new remote projects if needed.
+# Add target remote and create new remote projects if needed.
 #
 # Globals:
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
+#   TARGET_GERRIT_NAME
+#   TARGET_GERRIT_PORT
+#   TARGET_GERRIT_URL
+#   TARGET_GERRIT_PARENT_PROJECT
 # Arguments:
 #   None
 # Returns:
@@ -127,17 +152,18 @@ _prepare_projects()
 
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
-        add_fairphone_remote; \
-        add_project_to_fairphone_remote' \
+        add_git_remote; \
+        add_project_to_gerrit' \
         "${REPO_FORALL_FUNCTIONS}"
 }
 
 
-# Create a local branch at the manifest revisions and push to 'fairphone'
+# Create a local branch at the manifest revisions and push to the target gerrit.
 #
 # Globals:
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   new_branch    Name of the branch to create and push.
 # Returns:
@@ -151,20 +177,21 @@ _import_new_branch()
     # Create the branch
     repo start "${new_branch}" ${REPO_PROJECTS:-"--all"}
 
-    # Push branch to the 'fairphone'
+    # Push branch to the project in the target gerrit.
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
         remove_shallow_clone; \
-        push_branch_to_fairphone $2 $2' \
+        push_branch_to_gerrit $2 $2' \
         "${REPO_FORALL_FUNCTIONS}" "${new_branch}"
 }
 
 
-# Fetch a remote branch and push to 'fairphone'
+# Fetch a remote branch and push to the target gerrit.
 #
 # Globals:
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   remote_branch    Name of the remote branch to fetch.
 #   target_branch    Name of the target branch to push to.
@@ -177,20 +204,21 @@ _import_remote_branch()
 
     log_bold "BRANCH: Fetch ${remote_branch} and push ${target_branch}:"
 
-    # Fetch remote branch and push to 'fairphone'.
+    # Fetch remote branch and push to the target gerrit.
     ${repo_forall} $REPO_PROJECTS --command \
         '. $1; \
         fetch_remote_branch $2; \
-        push_branch_to_fairphone $2 $3' \
+        push_branch_to_gerrit $2 $3' \
         "${REPO_FORALL_FUNCTIONS}" "${remote_branch}" "${target_branch}"
 }
 
 
-# Create a new tag at the manifest revisions and push to 'fairphone'
+# Create a new tag at the manifest revisions and push to the target gerrit.
 #
 # Globals:
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   new_tag    Name of the tag to create and push
 # Returns:
@@ -205,12 +233,12 @@ _import_new_tag()
         '. $1; \
         git tag $2; \
         remove_shallow_clone; \
-        push_tag_to_fairphone $2;' \
+        push_tag_to_gerrit $2;' \
         "${REPO_FORALL_FUNCTIONS}" "${new_tag}"
 }
 
 
-# Fetch a remote tag and push to 'fairphone'
+# Fetch a remote tag and push to the target gerrit.
 #
 # Globals:
 #   REPO_FORALL_FUNCTIONS
@@ -228,10 +256,9 @@ _import_remote_tag()
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
         fetch_remote_tag $2; \
-        push_tag_to_fairphone $2' \
+        push_tag_to_gerrit $2' \
         "${REPO_FORALL_FUNCTIONS}" "${remote_tag}"
 }
-
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -241,6 +268,38 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             MANIFEST="$2"
+            shift 2
+            ;;
+        -gn|--target-gerrit-name)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            TARGET_GERRIT_NAME="$2"
+            shift 2
+            ;;
+        -gu|--target-gerrit-url)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            TARGET_GERRIT_URL="$2"
+            shift 2
+            ;;
+        -gp|--target-gerrit-port)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            TARGET_GERRIT_PORT="$2"
+            shift 2
+            ;;
+        -pp|--target-gerrit-parent-project)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            TARGET_GERRIT_PARENT_PROJECT="$2"
             shift 2
             ;;
         -nb|--new-branch)
@@ -320,6 +379,11 @@ while [ $# -gt 0 ]; do
             ;;
     esac
 done
+
+export TARGET_GERRIT_NAME
+export TARGET_GERRIT_URL
+export TARGET_GERRIT_PORT
+export TARGET_GERRIT_PARENT_PROJECT
 
 REPO_FORALL_FUNCTIONS="${SHELL_LIBS}/repo-forall-functions.sh"
 if [ ! -f "${REPO_FORALL_FUNCTIONS}" ] ; then
