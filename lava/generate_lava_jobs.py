@@ -147,7 +147,7 @@ class DeviceTypeConfig:
             )
             sys.exit(1)
 
-        yaml_data = yaml.load(yaml_path.read_text())
+        yaml_data = yaml.safe_load(yaml_path.read_text())
 
         self.device_type = device_type
         try:
