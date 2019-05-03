@@ -209,7 +209,7 @@ class DeviceTypeConfig:
 
         try:
             return [
-                self.hardware_configs[name] for name in self.hardware_configs
+                self.hardware_configs[name] for name in config_names
             ]
         except KeyError as e:
             print(
