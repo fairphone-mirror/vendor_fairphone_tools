@@ -19,17 +19,13 @@
       aboot:
         url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/emmc_appsboot.mbn"
       splash:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/splash.img.xz"
-        compression: xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/splash.img"
       boot:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/boot.img.xz"
-        compression: xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/boot.img"
       recovery:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/recovery.img.xz"
-        compression: xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/recovery.img"
       system:
-        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/system.img.xz"
-        compression: xz
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/system.img"
       userdata:
         url: "{{ resource_host_base_url }}/{{ device_type }}/automation/android-{{ deploy_android_release }}/userdata.img.xz"
         compression: xz
