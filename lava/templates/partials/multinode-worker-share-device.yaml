@@ -40,7 +40,7 @@
       name: wait-and-keep-local-device-accessible
       params:
         # The sum of these timeouts must be smaller than the lava-multinode timeout for the master.
-        BOOT_TIMEOUT_SECS: "480"
+        BOOT_TIMEOUT_SECS: "{{ boot_timeout_minutes * 60 }}"
         NETWORK_TIMEOUT_SECS: "300"
         ADB_CONNECT_TEST_TIMEOUT_SECS: "60"
         USERDATA_IMAGE_FILE: "/lava-lxc/userdata.img"

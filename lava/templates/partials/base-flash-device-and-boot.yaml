@@ -6,7 +6,7 @@
     to: fastboot
 {{ add_multinode_roles(multinode_roles) }}
     timeout:
-      minutes: 30
+      minutes: {{ image_deploy_timeout_minutes }}
     images:
       rpm:
         url: "{{ resource_host_base_url }}/{{ device_type }}/images/rel/{{ deploy_build }}-factory/rpm.mbn"
@@ -42,10 +42,12 @@
     namespace: tlxc
 {{ add_multinode_roles(multinode_roles) }}
     timeout:
-      minutes: 20
+      minutes: {{ boot_action_timeout_minutes }}
     definitions:
     - repository: ssh://lava-dispatcher@review.fairphone.software/Infra/lava/qa/test-definitions
       from: git
       path: automated/android/wait-single-boot-completed.yaml
       branch: {{ git_branch }}
       name: wait-single-boot-completed
+      params:
+        TIMEOUT: {{ boot_timeout_minutes * 60 }}

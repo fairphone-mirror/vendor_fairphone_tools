@@ -1,0 +1,5 @@
+lxc_setup_time_minutes: 30
+boot_timeout_minutes: 30
+boot_action_timeout_minutes: 31
+image_deploy_timeout_minutes: 30
+viser_scenario_timeout_minutes: 45

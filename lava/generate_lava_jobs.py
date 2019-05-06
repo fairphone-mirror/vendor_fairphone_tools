@@ -383,9 +383,11 @@ class TestSuite:
             loader=FileSystemLoader(str(template_dir)),
         )
 
+        common_vars = yaml.safe_load((template_dir / "common-vars.yaml").read_text())
         template_kwargs = {
             **self._template_kwargs(),
             **(extra_template_kwargs if extra_template_kwargs else {}),
+            **common_vars,
         }
 
         for template_filename in self.templates:
@@ -601,10 +603,6 @@ class UpgradePathTestSuite(TestSuite):
     name = "UpgradePath"
     templates = ["upgrade-path.yaml"]
 
-    TIME_LXC_SETUP_HOURS = 0.5
-    TIME_UPGRADE_STEP_HOURS = 0.5
-    TIME_SANITY_HOURS = 0.5
-
     path: Tuple[str, ...]
     builds: Dict[str, Dict[str, str]]
     otas: Dict[str, Dict[str, Dict[str, str]]]
@@ -673,14 +671,6 @@ class UpgradePathTestSuite(TestSuite):
         self.otas = otas
         self.viser_scenarios_data_url = args.viser_scenarios_data_url
         self.execute_sanity = bool(self.viser_scenarios_data_url)
-        self.job_timeout_hours = math.ceil(
-            self.TIME_LXC_SETUP_HOURS
-            + len(path)
-            * (
-                self.TIME_UPGRADE_STEP_HOURS
-                + (self.TIME_SANITY_HOURS if self.execute_sanity else 0)
-            )
-        )
 
     def _output_file_job_name(self, template_file_base_name: str) -> str:
         return "{}_from_{}".format(

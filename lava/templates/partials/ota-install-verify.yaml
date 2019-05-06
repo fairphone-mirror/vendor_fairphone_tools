@@ -1,7 +1,7 @@
 - test:
     namespace: tlxc
     timeout:
-        minutes: 30
+        minutes: {{ image_deploy_timeout_minutes + boot_action_timeout_minutes }}
     definitions:
         - name: lxc-fairphone-ota-install{{ test_name_extra|default('') }}
           from: git
@@ -9,6 +9,7 @@
           branch: {{ git_branch }}
           path: automated/android/fairphone-ota-install/fairphone-ota-install.yaml
           params:
+            BOOT_WAIT_TIMEOUT_SECS: "{{ boot_timeout_minutes * 60 }}"
             OTA_URL: "{{ ota_image_url }}"
             OTA_BUILD_FINGERPRINT: "{{ ota_build_fingerprint }}"
             OTA_MD5SUM: "{{ ota_image_md5sum|default('') }}"

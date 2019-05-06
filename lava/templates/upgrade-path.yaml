@@ -10,8 +10,6 @@
  #      Check generate-lava-jobs for details.
  #  - viser_scenario: SmartViser viSer scenario to execute. Defaults to
  #      "sanity-check.xml".
- #  - viser_scenario_timeout: Timeout for the SmartViser viSer scenario to
- #      execute. Defaults to "1" (hour).
  #  - artifactorial_token: Secret token for Artifactorial authentication.
  #}
 {% set deploy_build = upgrade_path.path[0] %}
@@ -19,7 +17,10 @@
 {% if upgrade_path.execute_sanity %}
 {% set test_suite_tags = ["viser-license"] %}
 {% endif %}
-{% set timeout = upgrade_path.job_timeout_hours %}
+{% set validation_step_time_minutes = viser_scenario_timeout_minutes if upgrade_path.execute_sanity else 0 %}
+{% set upgrade_path_step_time_minutes = boot_timeout_minutes + image_deploy_timeout_minutes + validation_step_time_minutes %}
+{% set upgrade_path_time_minutes = upgrade_path.path|length * upgrade_path_step_time_minutes %}
+{% set timeout = ((lxc_setup_time_minutes + upgrade_path_time_minutes) / 60)|round(method='ceil')|int %}
 {% include "partials/singlenode-header.yaml" %}
 
 

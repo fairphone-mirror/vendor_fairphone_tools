@@ -14,7 +14,7 @@
 - test:
     namespace: tlxc
     timeout:
-        hours: {{ viser_scenario_timeout|default('1') }}
+        minutes: {{ viser_scenario_timeout_minutes|default(60) }}
     definitions:
         - name: lxc-run-smartviser-sanity{{ test_name_extra|default('') }}
           from: git

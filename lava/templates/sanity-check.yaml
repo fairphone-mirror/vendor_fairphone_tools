@@ -8,8 +8,8 @@
  #  - viser_scenarios_data_url: Source URL for downloading viSer scenario data.
  #  - viser_scenario: SmartViser viSer scenario to execute. Defaults to
  #      "sanity-check.xml".
- #  - viser_scenario_timeout: Timeout for the SmartViser viSer scenario to
- #      execute. Defaults to "1" (hour).
+ #  - viser_scenario_timeout_minutes: Timeout for the SmartViser viSer scenario
+ #      to execute. Defaults to 60 minutes.
  #  - artifactorial_token: Secret token for authenticating at Artifactorial.
  #}
 {% set timeout = 2 %}
