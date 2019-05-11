@@ -76,6 +76,12 @@ trigger_update() {
     log "Killing the Updater if it is currently running…"
     kill_updater || true
 
+    # Ensure the screen is on and unlocked. The first call will activate the
+    # screen if it is off, the second will unlock it. These calls have no effect
+    # if the screen is active already.
+    adb ${ADB_ARGUMENTS} shell input keyevent KEYCODE_MENU
+    adb ${ADB_ARGUMENTS} shell input keyevent KEYCODE_MENU
+
     log "Starting the Updater activity…"
     adb ${ADB_ARGUMENTS} shell am start -a android.intent.action.VIEW \
         -t application/zip \
