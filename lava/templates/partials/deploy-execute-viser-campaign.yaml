@@ -25,3 +25,4 @@
             VISER_SCENARIO: "{{ viser_scenario|default('sanity-check.xml') }}"
             ARTIFACTORIAL_URL: "https://artifactorial.fairphone.software/artifacts/viser/sanity/"
             ARTIFACTORIAL_TOKEN: "{{ artifactorial_token }}"
+            RAISE_ON_FAILURE: "{{ viser_raise_on_failure|default('false') }}"

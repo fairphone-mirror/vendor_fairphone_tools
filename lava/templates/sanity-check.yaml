@@ -10,6 +10,8 @@
  #      "sanity-check.xml".
  #  - viser_scenario_timeout_minutes: Timeout for the SmartViser viSer scenario
  #      to execute. Defaults to 60 minutes.
+ #  - viser_raise_on_failure: Cause LAVA test raise if the viSer scenario fails.
+ #      This causes the whole test run to abort and be marked as incomplete.
  #  - artifactorial_token: Secret token for authenticating at Artifactorial.
  #}
 {% set timeout = 2 %}

@@ -55,6 +55,9 @@ actions:
 
 {% if upgrade_path.execute_sanity %}
 
+{# Execute viSer campaign. If it's the last build (the one under test), let the
+   test run fail if the scenario fails. #}
+{% set viser_raise_on_failure = 'true' if loop.last else 'false' %}
 {% include "partials/deploy-execute-viser-campaign.yaml" %}
 
 {% endif %}
