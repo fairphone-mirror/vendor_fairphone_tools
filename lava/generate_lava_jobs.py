@@ -499,7 +499,7 @@ class CTS(TradefedTestSuite):
     """LAVA test jobs for the Android Compatibility Test Suite (CTS)."""
 
     name = "CTS"
-    version = "7.1_r26"
+    version = "7.1_r27"
     archive = urljoin(
         RESOURCE_HOST,
         "android/cts/android-cts-{}-linux_x86-arm.zip".format(version),
@@ -517,8 +517,8 @@ class GTS(TradefedTestSuite):
     """LAVA test jobs for the Google Mobile Services Test Suite (GTS)."""
 
     name = "GTS"
-    version = "6.0_r4"
-    archive = urljoin(RESOURCE_HOST, "android/gts/gts-6.0_r4-5356336.zip")
+    version = "7.0_r1"
+    archive = urljoin(RESOURCE_HOST, "android/gts/android-gts-7.0_r1-5731058.zip")
     templates = ["multinode-tradefed-gts.yaml"]
 
 
@@ -526,7 +526,7 @@ class STS(TradefedTestSuite):
     """LAVA test jobs for Google's Security Test Suite for Android."""
 
     name = "STS"
-    version = "7.1.2_201903"
+    version = "7.1.2_201908"
     archive = urljoin(
         RESOURCE_HOST,
         "android/sts/android-sts-{}-linux-arm-no-password.zip".format(version),
