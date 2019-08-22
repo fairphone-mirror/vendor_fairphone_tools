@@ -1,5 +1,8 @@
 #!/bin/bash
 
+set -o errexit
+set -o nounset
+
 # Copyright 2018 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -30,29 +33,36 @@
 #
 
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
-AOSP_PARTNER_BASE_URL=https://partner-android.googlesource.com
+AOSP_PARTNER_BASE_URL=${AOSP_PARTNER_BASE_URL:-https://partner-android.googlesource.com}
+REF_IS_TAG=${REF_IS_TAG:-0}
+
+if [ "${REF_IS_TAG}" -eq 1 ]; then
+    _REF_SPEC="refs/tags/${AOSP_PARTNER_REF}"
+    _PUSH_REF_SPEC="${AOSP_PARTNER_REF}"
+else
+    _REF_SPEC="${AOSP_PARTNER_REF}"
+    _PUSH_REF_SPEC="${AOSP_PARTNER_REF}:refs/heads/${AOSP_PARTNER_REF}"
+fi
 
 url=${AOSP_PARTNER_BASE_URL}/${REPO_PROJECT}.git
-git ls-remote --exit-code ${url} ${AOSP_PARTNER_REF} > /dev/null 2>&1
+git ls-remote --exit-code ${url} ${_REF_SPEC} > /dev/null 2>&1
 case $? in
     0)
-        echo "INFO: Fetching AOSP-Partner ref. (${AOSP_PARTNER_REF})…"
-        git remote add aosp-partner ${url} 2> /dev/null || true
-        git fetch --quiet aosp-partner ${AOSP_PARTNER_REF}:${AOSP_PARTNER_REF}
+        echo "INFO: Fetching AOSP-Partner ref. (${_REF_SPEC})…"
+        git fetch --quiet --no-tags ${url} ${_REF_SPEC}:${_REF_SPEC}
         if test $? -ne 0; then
-            echo "ERROR: Could not fetch ${AOSP_PARTNER_REF} from remote AOSP-Partner." >&2
+            echo "ERROR: Could not fetch ${_REF_SPEC} from remote AOSP-Partner." >&2
             exit 1
         fi
-        aosp_partner_ref_commit=$(git rev-list -n1 ${AOSP_PARTNER_REF} 2> /dev/null)
         echo "INFO: Pushing AOSP-Partner ref to origin…"
-        git push origin ${AOSP_PARTNER_REF}:refs/heads/${AOSP_PARTNER_REF}
+        git push origin "${_PUSH_REF_SPEC}"
         if test $? -ne 0; then
-            echo "ERROR: Could not push ${AOSP_PARTNER_REF} to origin." >&2
+            echo "ERROR: Could not push ${_REF_SPEC} to origin." >&2
             exit 1
         fi
         ;;
     2)
-        echo "WARNING: Skipping remote AOSP-Partner, ${AOSP_PARTNER_REF} does not exist on remote, ignoring project." >&2
+        echo "WARNING: Skipping remote AOSP-Partner, ${_REF_SPEC} does not exist on remote, ignoring project." >&2
         exit 0
         ;;
     128)
