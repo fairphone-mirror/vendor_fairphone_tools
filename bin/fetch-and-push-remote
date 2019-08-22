@@ -82,6 +82,9 @@ Options:
                                   will run commands on all projects allowed by
                                   MANIFEST_GROUPS.
                                   E.g. -p "cts dalvik"
+-cp, --create-projects          : Create missing projects on the target Gerrit.
+                                  By default, the script assumes that all
+                                  relevant projects exist already.
 --dry-run                       : Run git and ssh commands but do not modify
                                   remote.
 -d, --debug                     : Show commands being run. I.e. set -x.
@@ -150,11 +153,18 @@ _prepare_projects()
 {
     log_bold "Preparing projects:"
 
+    if [ "${CREATE_PROJECTS}" ]; then
+        create_projects_cmd="add_project_to_gerrit"
+    else
+        create_projects_cmd=""
+    fi
+
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
         add_git_remote; \
-        add_project_to_gerrit' \
-        "${REPO_FORALL_FUNCTIONS}"
+        $2' \
+        "${REPO_FORALL_FUNCTIONS}" \
+        "${create_projects_cmd}"
 }
 
 
@@ -350,6 +360,10 @@ while [ $# -gt 0 ]; do
             fi
             REPO_PROJECTS="$2"
             shift 2
+            ;;
+        -cp|--create-projects)
+            export CREATE_PROJECTS=true
+            shift 1
             ;;
         --dry-run)
             export DRY_RUN="--dry-run"
