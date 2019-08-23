@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright 2018 Fairphone B.V.
+# Copyright 2018-2019 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -15,27 +15,39 @@
 # limitations under the License.
 #
 
-# Merge partner security branches on AOSP projects
+# Merge partner security branches or release tags on AOSP projects
 #
-# Use this script together with the repo tool in the root of the Android
-# tree to merge partner security branches in supported projects.
+# Use this script together with the repo tool in the root of the Android tree to
+# merge partner branches or AOSP tags in supported projects.
 #
 # Following prerequisites need to be met:
-#   * Run `fetch-and-push-partner` first to have up-to-date copies of
-#     the security branches in the (internal) projects that are
-#     referenced in your Android manifest.
-#   * Make sure to `repo init` and `repo sync` with a manifest that
-#     points to project states you want to merge on. The manifest must
-#     point to branches, not tags or fixed commits; otherwise merges
-#     cannot be pushed (as there would be no branch to push to).
+#   * Run `fetch-and-push-partner` first to have up-to-date copies of related
+#     tags or branches in the (internal) projects that are referenced in your
+#     Android manifest.
+#   * Make sure to `repo init` and `repo sync` with a manifest that points to
+#     project states you want to merge on. The manifest must point to branches,
+#     not tags or fixed commits; otherwise merges cannot be pushed (as there
+#     would be no branch to push to).
 #
-# Finally, use the following command line as reference to use the tool.
-# Set REVIEW_TOPIC and AOSP_PARTNER_SPL accordingly and run first
-# without PUSH_TO_REMOTE, to check the merge locally before pushing.
+# Finally, use the following command line as reference to use the tool. If you
+# intend to merge security branches, set AOSP_PARTNER_SPL accordingly. For
+# merging release tags, set REF_IS_RELEASE_TAG=1 and AOSP_PARTNER_REF to the
+# release tag. Then set REVIEW_TOPIC as needed and run first without
+# PUSH_TO_REMOTE, to check the merge locally before pushing. For merging
+# something else than security branches or release tags, you can adjust
+# COMMIT_MESSAGE to your needs.
 #
-# repo forall -g aosp -vpc \
-#     "PUSH_TO_REMOTE=1 REVIEW_TOPIC=... AOSP_PARTNER_SPL=... \
-#     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1 | \
+# Merging security branches:
+# repo --no-pager forall -g aosp -vpc \
+#     'PUSH_TO_REMOTE=1 REVIEW_TOPIC=... AOSP_PARTNER_SPL=... \
+#     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1' | \
+#     tee merge-partner-on-aosp-$(date +"%Y-%m-%d_%H-%M-%S").log
+#
+# Merging release tags:
+# repo --no-pager forall -g aosp -vpc \
+#     'PUSH_TO_REMOTE=1 REVIEW_TOPIC=... \
+#     REF_IS_RELEASE_TAG=1 AOSP_PARTNER_REF=...
+#     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1' | \
 #     tee merge-partner-on-aosp-$(date +"%Y-%m-%d_%H-%M-%S").log
 #
 
@@ -52,10 +64,16 @@
 AOSP_REF=${AOSP_REF:-android-7.1.2_r36}
 # The latest AOSP-Partner reference we want to merge
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
+REF_IS_RELEASE_TAG=${REF_IS_RELEASE_TAG:-0}
 # Current Security Patch Level from the AOSP-Partner reference
 AOSP_PARTNER_SPL=${AOSP_PARTNER_SPL:-2018-05-05}
-
-AOSP_BASE_URL=https://android.googlesource.com
+if [ -z "${COMMIT_MESSAGE}" ]; then
+    if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
+        COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_REF} release tag"
+    else
+        COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_SPL} SPL branch from AOSP-Partner"
+    fi
+fi
 
 CAF_REF=${CAF_REF:-LA.UM.5.8.r1-02900-8x98.0}
 INTEGRATION_BRANCH=${INTEGRATION_BRANCH:-int/n/fp2}
@@ -131,14 +149,14 @@ merge_aosp_partner_on_head() {
     fi
     old_head=$(git rev-parse HEAD)
     merge_result=0
-    git merge --quiet -m "Merge the ${AOSP_PARTNER_SPL} SPL branch from AOSP-Partner" --log --no-ff ${AOSP_PARTNER_REF} || merge_result=$?
+    git merge --quiet -m "${COMMIT_MESSAGE}" --log --no-ff ${AOSP_PARTNER_REF} || merge_result=$?
     new_head=$(git rev-parse HEAD)
     if test 0 -ne ${merge_result}; then
         echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
         exit 1
     fi
     if test "_${old_head}" = "_${new_head}"; then
-        echo "INFO: Security branch is already merged. Nothing to do."
+        echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
         return 0
     fi
     # Amend the commit message to get the Change-Id line
@@ -221,8 +239,14 @@ fi
 git ls-remote --exit-code origin ${AOSP_PARTNER_REF} > /dev/null 2>&1
 case $? in
     0)
-        echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin (${AOSP_PARTNER_REF})…"
-        git fetch --no-tags --quiet origin ${AOSP_PARTNER_REF}:${AOSP_PARTNER_REF}
+        if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
+            echo "INFO: Fetching AOSP-Partner tag from origin (${AOSP_PARTNER_REF})…"
+            _fetch_ref_spec="refs/tags/${AOSP_PARTNER_REF}"
+        else
+            echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin (${AOSP_PARTNER_REF})…"
+            _fetch_ref_spec="${AOSP_PARTNER_REF}"
+        fi
+        git fetch --no-tags --quiet origin ${_fetch_ref_spec}:${_fetch_ref_spec}
         if test $? -ne 0; then
             echo "ERROR: Could not fetch the AOSP-Partner ref." >&2
             exit 1
