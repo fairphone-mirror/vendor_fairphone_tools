@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright 2018 Fairphone B.V.
+# Copyright 2018-2019 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -44,7 +44,8 @@ $0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
 
 Options:
 -m,  --manifest MANIFEST        : Local hosted remote manifest found in
-                                  .repo/manifests/
+                                  ".repo/manifests/". Used for initialising the
+                                  local tree (see also --skip-init).
 -nb, --new-branch NEW_BRANCH    : New branch to create and push.
 -rb, --remote-branch REMOTE_BRANCH TARGET_BRANCH
                                 : Names of remote branch to fetch and target

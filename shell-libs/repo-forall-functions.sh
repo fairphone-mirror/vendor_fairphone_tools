@@ -1,4 +1,4 @@
-# Copyright 2018 Fairphone B.V.
+# Copyright 2018-2019 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -416,7 +416,7 @@ push_tag_to_fairphone()
     [ -n "${tag}" ] || log_e 'Missing tag parameter'
 
     local result=0
-    _local_ref_exists "${tag}" || result $?
+    _local_ref_exists "${tag}" || result=$?
     if [ $result -eq 0 ] ; then
         _git_push "${tag}:${tag}"
     fi
