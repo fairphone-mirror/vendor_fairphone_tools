@@ -429,4 +429,27 @@ push_tag_to_gerrit()
     fi
 }
 
+
+# Push the remote revision that the manifest is currently pointing to.
+#
+# Globals:
+#   TARGET_GERRIT_NAME
+# Arguments:
+#   None
+# Returns:
+#   None
+push_current_remote_revision()
+{
+    local rev="${REPO_RREV}"
+
+    local result=0
+    git show-ref --quiet --verify "${rev}" || is_valid_ref=$?
+
+    if [ ${result} -ne 0 ] ; then
+        log_e "Revision ${rev} is not valid. Make sure to specify complete, \
+unambiguous revision, e.g., refs/tags/some_tag or refs/heads/some_branch."
+    fi
+    _git_push "${rev}:${rev}"
+}
+
 [ -n "${DEBUG}" ] && set -x || true

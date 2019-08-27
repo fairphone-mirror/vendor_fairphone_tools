@@ -73,6 +73,11 @@ Options:
                                   branch to push to target gerrit.
 -nt, --new-tag NEW_TAG          : Name of a new tag to create and push.
 -rt, --remote-tag REMOTE_TAG    : Name of remote tag to fetch and import.
+-pc, --push-current-remote-rev  : Push the remote revisions (tags or branchs)
+                                  that the manifest is currently pointing on per
+                                  project. This allows to push the current state
+                                  when different tags or branches are used
+                                  across projects.
 -g, --groups "<group>,..."      : Quote enclosed, comma separated, manifest
                                   groups.
                                   Default: "all"
@@ -98,6 +103,7 @@ Options:
 Examples:
 $0 -m aosp/aosp-9.0.0_r8.xml -rb pie-r2-s1-release aosp/pie-r2-s1-release -rt android-9.0.0_r8
 $0 -m caf/default_LA.UM.7.6.2.r1-03400-89xx.0.xml -nb staging/arima/fp3/p/r0
+$0 -m rel/n/fp2/19.08.1.xml -gn code_fp -gu code.fairphone.com -gp 29418 -pp "All-Projects" -pc
 heredoc
 }
 
@@ -270,6 +276,27 @@ _import_remote_tag()
         "${REPO_FORALL_FUNCTIONS}" "${remote_tag}"
 }
 
+
+# Push current remote revisions to the target gerrit
+#
+# Globals:
+#   REPO_FORALL_FUNCTIONS
+#   REPO_PROJECTS
+#   TARGET_GERRIT_NAME
+# Arguments:
+#   None
+# Returns:
+#   None
+_push_current_remote_revisions()
+{
+    log_bold "REVISIONS: Pushing current remote revisions:"
+
+    ${repo_forall} ${REPO_PROJECTS} --command \
+        '. $1; \
+        push_current_remote_revision' \
+        "${REPO_FORALL_FUNCTIONS}"
+}
+
 while [ $# -gt 0 ]; do
     case "$1" in
         -m|--manifest)
@@ -344,6 +371,10 @@ while [ $# -gt 0 ]; do
             fi
             REMOTE_TAG="$2"
             shift 2
+            ;;
+        -pc|--push-current-remote-rev)
+            export PUSH_CURRENT_REMOTE_REVISIONS=true
+            shift 1
             ;;
         -g|--groups)
             if [ $# -lt 2 ]; then
@@ -429,4 +460,8 @@ fi
 
 if [ -n "${REMOTE_TAG}" ] ; then
     _import_remote_tag "${REMOTE_TAG}"
+fi
+
+if [ "${PUSH_CURRENT_REMOTE_REVISIONS}" = true ]; then
+    _push_current_remote_revisions
 fi
