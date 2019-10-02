@@ -29,6 +29,9 @@ builds:
   19.08.1-gms-fad0fe00:
     android_version: "7.1"
     fingerprint: Fairphone/FP2/FP2:7.1.2/19.08.1/gms-fad0fe00:user/release-keys
+  19.10.0-beta1-gms-0134f1d5:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/19.10.0-beta1/gms-0134f1d5:user/beta,release-keys
 
   # Fairphone Open ("Sibon")
   sibon-17.04.0:
@@ -52,6 +55,9 @@ builds:
   19.08.1-sibon-fad0fe00:
     android_version: "7.1"
     fingerprint: Fairphone/FP2/FP2:7.1.2/19.08.1/sibon-fad0fe00:userdebug/release-keys
+  19.10.0-beta1-sibon-0134f1d5:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/19.10.0-beta1/sibon-0134f1d5:userdebug/beta,release-keys
 
 otas:
   # Fairphone OS ("GMS")
@@ -75,6 +81,10 @@ otas:
     19.08.1-gms-fad0fe00:
       url: https://storage.googleapis.com/fairphone-updates/4dcd37bd-6aa1-44fa-8a07-d09577f1f389/19.08.1-gms-fad0fe00-ota-from-19.05.3.zip
       md5sum: a738cd8d6bdccef7a295028c892c84ae
+  19.08.1-gms-fad0fe00:
+    19.10.0-beta1-gms-0134f1d5:
+      url: https://storage.googleapis.com/fairphone-updates/c90dca08-05cf-4e02-8067-7e7ae3f269f8/19.10.0-beta1-gms-0134f1d5-ota-from-19.08.1.zip
+      md5sum: f1054dfcc1b2bd03c523ae11ffa8f81b
 
   # Fairphone Open ("Sibon")
   sibon-17.04.0:
@@ -89,17 +99,22 @@ otas:
     19.08.1-sibon-fad0fe00:
       url: https://storage.googleapis.com/fairphone-updates/56ebc02c-f24d-422d-9ba9-02a5153a67b5/19.08.1-sibon-fad0fe00-ota.zip
       md5sum: 973164d5ec8ca8682ed885dec8187fd9
+    19.10.0-beta1-sibon-0134f1d5:
+      url: https://storage.googleapis.com/fairphone-updates/3c372fb5-7ac1-4443-acd6-1ca5283bb4c0/19.10.0-beta1-sibon-0134f1d5-ota.zip
+      md5sum: 3641e0816ab2c9a25c18e5c84cf92b23
 
 upgrade_paths:
-- [ 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00 ]
-- [ 19.02.1-gms-dc48370a, 19.08.1-gms-fad0fe00 ]
-- [ 19.05.3-gms-404195ba, 19.08.1-gms-fad0fe00 ]
-- [ gms-18.04.1, 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00 ]
-- [ gms76-1.13.0, gms-18.04.1, 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00 ]
+- [ 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00, 19.10.0-beta1-gms-0134f1d5 ]
+- [ 19.02.1-gms-dc48370a, 19.08.1-gms-fad0fe00, 19.10.0-beta1-gms-0134f1d5 ]
+- [ 19.05.3-gms-404195ba, 19.08.1-gms-fad0fe00, 19.10.0-beta1-gms-0134f1d5 ]
+- [ gms-18.04.1, 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00, 19.10.0-beta1-gms-0134f1d5 ]
+- [ gms76-1.13.0, gms-18.04.1, 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00, 19.10.0-beta1-gms-0134f1d5 ]
 
-- [ 18.10.0-sibon-280f64b0, 19.08.1-sibon-fad0fe00 ]
-- [ 19.02.1-sibon-dc48370a, 19.08.1-sibon-fad0fe00 ]
-- [ 19.05.2-sibon-3f3d0b16, 19.08.1-sibon-fad0fe00 ]
-- [ sibon-18.04.3, 19.08.1-sibon-fad0fe00 ]
-- [ sibon-18.04.1, sibon-18.04.3, 19.08.1-sibon-fad0fe00 ]
-- [ sibon-17.04.0, sibon-18.04.1, sibon-18.04.3, 19.08.1-sibon-fad0fe00 ]
+- [ 19.08.1-sibon-fad0fe00, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ 18.10.0-sibon-280f64b0, 19.08.1-sibon-fad0fe00, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ sibon-18.04.3, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ sibon-18.04.3, 19.08.1-sibon-fad0fe00, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ sibon-18.04.1, sibon-18.04.3, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ sibon-18.04.1, sibon-18.04.3, 19.08.1-sibon-fad0fe00, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ sibon-17.04.0, sibon-18.04.1, sibon-18.04.3, 19.10.0-beta1-sibon-0134f1d5 ]
+- [ sibon-17.04.0, sibon-18.04.1, sibon-18.04.3, 19.08.1-sibon-fad0fe00, 19.10.0-beta1-sibon-0134f1d5 ]
