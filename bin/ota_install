@@ -144,7 +144,7 @@ retry_cmd() {
     return "${ret_val}"
 }
 
-while [ $# -gt 1 ]; do
+while [ $# -gt 0 ]; do
     case "$1" in
         -r|--click_reboot)
             CLICK_REBOOT=true
@@ -165,21 +165,29 @@ while [ $# -gt 1 ]; do
             usage
             exit 0
             ;;
-        *)
-            echo "Unknown option $*" >&2
+        -*)
+            echo "Unknown option $1" >&2
             usage >&2
             exit 1
+            ;;
+        *)
+            if [ -n "${OTA_UPDATE_FILE:-}" ]; then
+                echo "Expecting exactly one positional argument (OTA_FILE)." >&2
+                echo "Unexpected argument is \"$1\"" >&2
+                usage >&2
+                exit 1
+            fi
+            OTA_UPDATE_FILE="$1"
+            shift
             ;;
     esac
 done
 
-if [ $# -ne 1 ]; then
+if [ -z "${OTA_UPDATE_FILE}" ]; then
     echo "Missing OTA update file." >&2
     usage >&2
     exit 1
 fi
-
-OTA_UPDATE_FILE="$1"
 
 if [ ! -f "${OTA_UPDATE_FILE}" ]; then
     echo "${OTA_UPDATE_FILE} not found" >&2
