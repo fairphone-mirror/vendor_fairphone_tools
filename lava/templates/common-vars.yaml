@@ -1,4 +1,5 @@
 lxc_setup_time_minutes: 30
+battery_charge_timeout_minutes: 180
 boot_timeout_minutes: 30
 boot_action_timeout_minutes: 31
 image_deploy_timeout_minutes: 30

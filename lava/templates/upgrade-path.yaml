@@ -6,6 +6,10 @@
  #  - build: The final software build on the path, e.g. "18.09.1-gms-26bdb2b5".
  #  - device_type: LAVA device type to run tests on.
  #  - git_branch: Branch git checkout in the test-definitions repository.
+ #  - battery_minimum_level_percent: Minimum battery charge level in percent to
+ #      wait for before applying OTA updates. Defaults to 40.
+ #  - battery_charge_timeout_minutes: Maximum time in minutes to wait for to
+ #      reach the minimum required battery charge level.
  #  - upgrade_path: Dictionary containing information about the upgrade path.
  #      Check generate-lava-jobs for details.
  #  - viser_scenario: SmartViser viSer scenario to execute. Defaults to
@@ -18,7 +22,7 @@
 {% set test_suite_tags = ["viser-license"] %}
 {% endif %}
 {% set validation_step_time_minutes = viser_scenario_timeout_minutes if upgrade_path.execute_sanity else 0 %}
-{% set upgrade_path_step_time_minutes = boot_timeout_minutes + image_deploy_timeout_minutes + validation_step_time_minutes %}
+{% set upgrade_path_step_time_minutes = boot_timeout_minutes + image_deploy_timeout_minutes + battery_charge_timeout_minutes + validation_step_time_minutes %}
 {% set upgrade_path_time_minutes = upgrade_path.path|length * upgrade_path_step_time_minutes %}
 {% set timeout = ((lxc_setup_time_minutes + upgrade_path_time_minutes) / 60)|round(method='ceil')|int %}
 {% include "partials/singlenode-header.yaml" %}
@@ -45,13 +49,17 @@ actions:
 # Step through and verify the upgrade path.
 {% for build_to_test in upgrade_path.path[1:] %}
 {% set previous_build = upgrade_path.path[loop.index0] %}
+{% set test_name_extra = "-" + loop.index|string %}
+
+{# Wait for charged battery first. #}
+{% include "partials/wait-battery-charged.yaml" %}
+
 
 {% if upgrade_path.otas[previous_build] %}
 {% set ota = upgrade_path.otas[previous_build][build_to_test] %}
 {% else %}
 {% set ota = upgrade_path.otas["any"][build_to_test] %}
 {% endif %}
-{% set test_name_extra = "-" + loop.index|string %}
 {% set ota_image_url = ota.url %}
 {% set ota_build_fingerprint = upgrade_path.builds[build_to_test].fingerprint %}
 {% set ota_image_md5sum = ota.md5sum %}
