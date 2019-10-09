@@ -46,7 +46,11 @@ actions:
 {% for build_to_test in upgrade_path.path[1:] %}
 {% set previous_build = upgrade_path.path[loop.index0] %}
 
+{% if upgrade_path.otas[previous_build] %}
 {% set ota = upgrade_path.otas[previous_build][build_to_test] %}
+{% else %}
+{% set ota = upgrade_path.otas["any"][build_to_test] %}
+{% endif %}
 {% set test_name_extra = "-" + loop.index|string %}
 {% set ota_image_url = ota.url %}
 {% set ota_build_fingerprint = upgrade_path.builds[build_to_test].fingerprint %}

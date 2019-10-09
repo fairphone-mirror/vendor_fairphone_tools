@@ -85,19 +85,7 @@ otas:
     sibon-18.04.3:
       url: https://storage.googleapis.com/fairphone-updates/628a3e38-065a-439e-972f-a7507013fd2e/fp2-sibon-18.04.3-ota-userdebug.zip
       md5sum: 8213d3a860e72f83d6797e9e72f9c416
-  sibon-18.04.3:
-    19.08.1-sibon-fad0fe00:
-      url: https://storage.googleapis.com/fairphone-updates/56ebc02c-f24d-422d-9ba9-02a5153a67b5/19.08.1-sibon-fad0fe00-ota.zip
-      md5sum: 973164d5ec8ca8682ed885dec8187fd9
-  18.10.0-sibon-280f64b0:
-    19.08.1-sibon-fad0fe00:
-      url: https://storage.googleapis.com/fairphone-updates/56ebc02c-f24d-422d-9ba9-02a5153a67b5/19.08.1-sibon-fad0fe00-ota.zip
-      md5sum: 973164d5ec8ca8682ed885dec8187fd9
-  19.02.1-sibon-dc48370a:
-    19.08.1-sibon-fad0fe00:
-      url: https://storage.googleapis.com/fairphone-updates/56ebc02c-f24d-422d-9ba9-02a5153a67b5/19.08.1-sibon-fad0fe00-ota.zip
-      md5sum: 973164d5ec8ca8682ed885dec8187fd9
-  19.05.2-sibon-3f3d0b16:
+  any:
     19.08.1-sibon-fad0fe00:
       url: https://storage.googleapis.com/fairphone-updates/56ebc02c-f24d-422d-9ba9-02a5153a67b5/19.08.1-sibon-fad0fe00-ota.zip
       md5sum: 973164d5ec8ca8682ed885dec8187fd9
