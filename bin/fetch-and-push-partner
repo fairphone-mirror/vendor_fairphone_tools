@@ -1,6 +1,5 @@
 #!/bin/bash
 
-set -o errexit
 set -o nounset
 
 # Copyright 2018 Fairphone B.V.
