@@ -2,7 +2,7 @@
 
 set -o nounset
 
-# Copyright 2018 Fairphone B.V.
+# Copyright 2018-2019 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -43,7 +43,7 @@ else
     _PUSH_REF_SPEC="${AOSP_PARTNER_REF}:refs/heads/${AOSP_PARTNER_REF}"
 fi
 
-url=${AOSP_PARTNER_BASE_URL}/${REPO_PROJECT}.git
+url=${AOSP_PARTNER_BASE_URL}/${REPO_PROJECT}
 git ls-remote --exit-code ${url} ${_REF_SPEC} > /dev/null 2>&1
 case $? in
     0)
