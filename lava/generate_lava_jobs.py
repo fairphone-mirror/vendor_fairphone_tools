@@ -526,7 +526,7 @@ class STS(TradefedTestSuite):
     """LAVA test jobs for Google's Security Test Suite for Android."""
 
     name = "STS"
-    version = "7.1.2_201908"
+    version = "7.1.2_201910"
     archive = urljoin(
         RESOURCE_HOST,
         "android/sts/android-sts-{}-linux-arm-no-password.zip".format(version),
