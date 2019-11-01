@@ -1,6 +1,16 @@
 lxc_setup_time_minutes: 30
+adb_connect_timeout_seconds: 60
 battery_charge_timeout_minutes: 180
 boot_timeout_minutes: 30
 boot_action_timeout_minutes: 31
+network_connect_timeout_minutes: 5
 image_deploy_timeout_minutes: 30
 viser_scenario_timeout_minutes: 45
+# The LAVA MultiNode poll timeout must be longer than the timeouts for commands
+# in the MultiNode test-definitions for Tradefed automation. For details check
+# wait-and-keep-local-device-accessible.yaml in the LAVA test-definitions
+# repository.
+# Roughly, it needs to be boot_timeout_minutes + adb_connect_timeout_seconds +
+# network_connect_timeout_minutes plus additional time for fastboot flash and
+# additional minor commands.
+lava_multinode_poll_minutes: 45

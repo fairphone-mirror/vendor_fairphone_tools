@@ -54,7 +54,7 @@ protocols:
         count: 1
         device_type: {{ device_type }}
         timeout:
-          minutes: 30
+          minutes: {{ lava_multinode_poll_minutes }}
         tags: {{ hardware_config.tags + job.tags|default([]) }}
       worker:
         count: {% if job.worker and job.worker.amount %}{{ job.worker.amount }}
@@ -62,7 +62,10 @@ protocols:
           {% endif %}
         device_type: {{ device_type }}
         timeout:
-          minutes: 30
+{# A worker need to be able to wait until the master is done with all other workers. #}
+          minutes: {% if job.worker and job.worker.amount %}{{ job.worker.amount * lava_multinode_poll_minutes }}
+          {% else %}{{ lava_multinode_poll_minutes }}
+          {% endif %}
         tags: {{ hardware_config.tags + job.tags|default([]) }}
 
 actions:

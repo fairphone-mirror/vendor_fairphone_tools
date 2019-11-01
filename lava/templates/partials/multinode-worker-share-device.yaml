@@ -41,8 +41,8 @@
       params:
         # The sum of these timeouts must be smaller than the lava-multinode timeout for the master.
         BOOT_TIMEOUT_SECS: "{{ boot_timeout_minutes * 60 }}"
-        NETWORK_TIMEOUT_SECS: "300"
-        ADB_CONNECT_TEST_TIMEOUT_SECS: "60"
+        NETWORK_TIMEOUT_SECS: "{{ network_connect_timeout_minutes * 60 }}"
+        ADB_CONNECT_TEST_TIMEOUT_SECS: "{{ adb_connect_timeout_seconds }}"
         USERDATA_IMAGE_FILE: "/lava-lxc/userdata.img"
 
 - test:
