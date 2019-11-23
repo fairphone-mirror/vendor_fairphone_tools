@@ -38,6 +38,9 @@ builds:
   19.10.0-beta3-gms-d4d39814:
     android_version: "7.1"
     fingerprint: Fairphone/FP2/FP2:7.1.2/19.10.0-beta3/gms-d4d39814:user/beta,release-keys
+  19.11.1-gms-0c842dca:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/19.11.1/gms-0c842dca:user/release-keys
 
   # Fairphone Open ("Sibon")
   sibon-17.04.0:
@@ -70,6 +73,9 @@ builds:
   19.10.0-beta3-sibon-d4d39814:
     android_version: "7.1"
     fingerprint: Fairphone/FP2/FP2:7.1.2/19.10.0-beta3/sibon-d4d39814:userdebug/beta,release-keys
+  19.11.1-sibon-0c842dca:
+    android_version: "7.1"
+    fingerprint: Fairphone/FP2/FP2:7.1.2/19.11.1/sibon-0c842dca:userdebug/release-keys
 
 otas:
   # Fairphone OS ("GMS")
@@ -85,14 +91,23 @@ otas:
     19.08.1-gms-fad0fe00:
       url: https://storage.googleapis.com/fairphone-updates/4dcd37bd-6aa1-44fa-8a07-d09577f1f389/19.08.1-gms-fad0fe00-ota-from-18.09.2.zip
       md5sum: 764758522a9a449989927d982b76f7a1
+    19.11.1-gms-0c842dca:
+      url: https://storage.googleapis.com/fairphone-updates/8b2255c4-b4e5-48c5-9434-3ac079a8988f/19.11.1-gms-0c842dca-ota-from-18.09.2.zip
+      md5sum: 66f350af106d90c553390ede5a40e6d0
   19.02.1-gms-dc48370a:
     19.08.1-gms-fad0fe00:
       url: https://storage.googleapis.com/fairphone-updates/4dcd37bd-6aa1-44fa-8a07-d09577f1f389/19.08.1-gms-fad0fe00-ota-from-19.02.1.zip
       md5sum: c84b39d4dbcb34b2d2d13140f9362f79
+    19.11.1-gms-0c842dca:
+      url: https://storage.googleapis.com/fairphone-updates/8b2255c4-b4e5-48c5-9434-3ac079a8988f/19.11.1-gms-0c842dca-ota-from-19.02.1.zip
+      md5sum: 5ffd90d59b53acce0012e484c917ca29
   19.05.3-gms-404195ba:
     19.08.1-gms-fad0fe00:
       url: https://storage.googleapis.com/fairphone-updates/4dcd37bd-6aa1-44fa-8a07-d09577f1f389/19.08.1-gms-fad0fe00-ota-from-19.05.3.zip
       md5sum: a738cd8d6bdccef7a295028c892c84ae
+    19.11.1-gms-0c842dca:
+      url: https://storage.googleapis.com/fairphone-updates/8b2255c4-b4e5-48c5-9434-3ac079a8988f/19.11.1-gms-0c842dca-ota-from-19.05.3.zip
+      md5sum: 946ccb1034d63397666b17a6d3748ccc
   19.08.1-gms-fad0fe00:
     19.10.0-beta1-gms-0134f1d5:
       url: https://storage.googleapis.com/fairphone-updates/c90dca08-05cf-4e02-8067-7e7ae3f269f8/19.10.0-beta1-gms-0134f1d5-ota-from-19.08.1.zip
@@ -104,6 +119,9 @@ otas:
     19.10.0-beta3-gms-d4d39814:
       url: https://storage.googleapis.com/fairphone-updates/53bf1eeb-5607-4965-86e3-07b2ff1293a4/19.10.0-beta3-gms-d4d39814-ota-from-19.08.1.zip
       md5sum: e1eddf6df19f66f94ecf1cdff80256bf
+    19.11.1-gms-0c842dca:
+      url: https://storage.googleapis.com/fairphone-updates/8b2255c4-b4e5-48c5-9434-3ac079a8988f/19.11.1-gms-0c842dca-ota-from-19.08.1.zip
+      md5sum: 7f2016cf2819b8331b74927f4687f21f
   19.10.0-beta1-gms-0134f1d5:
     19.10.0-beta2-gms-58df0151:
       url: https://storage.googleapis.com/fairphone-updates/87bac146-7798-429b-934d-5ce2fa107182/19.10.0-beta2-gms-58df0151-ota-from-19.10.0-beta1.zip
@@ -132,8 +150,28 @@ otas:
     19.10.0-beta3-sibon-d4d39814:
       url: https://storage.googleapis.com/fairphone-updates/53bf1eeb-5607-4965-86e3-07b2ff1293a4/19.10.0-beta3-sibon-d4d39814-ota.zip
       md5sum: 437371f826c915ddce2342796e26d009
+    19.11.1-sibon-0c842dca:
+      url: https://storage.googleapis.com/fairphone-updates/621bf089-d153-488a-98ae-53cbfee94f9d/19.11.1-sibon-0c842dca-ota.zip
+      md5sum: b3c10447902d5fc1678edd5bbd613f7a
 
 upgrade_paths:
+# release/RC channel
+- [ 18.09.2-gms-4a5ca353, 19.11.1-gms-0c842dca ]
+- [ 19.02.1-gms-dc48370a, 19.11.1-gms-0c842dca ]
+- [ 19.05.3-gms-404195ba, 19.11.1-gms-0c842dca ]
+- [ 19.08.1-gms-fad0fe00, 19.11.1-gms-0c842dca ]
+- [ gms-18.04.1, 18.09.2-gms-4a5ca353, 19.11.1-gms-0c842dca ]
+- [ gms76-1.13.0, gms-18.04.1, 18.09.2-gms-4a5ca353, 19.11.1-gms-0c842dca ]
+
+- [ 18.10.0-sibon-280f64b0, 19.11.1-sibon-0c842dca ]
+- [ 19.02.1-sibon-dc48370a, 19.11.1-sibon-0c842dca ]
+- [ 19.05.2-sibon-3f3d0b16, 19.11.1-sibon-0c842dca ]
+- [ 19.08.1-sibon-fad0fe00, 19.11.1-sibon-0c842dca ]
+- [ sibon-18.04.3, 19.11.1-sibon-0c842dca ]
+- [ sibon-18.04.1, sibon-18.04.3, 19.11.1-sibon-0c842dca ]
+- [ sibon-17.04.0, sibon-18.04.1, sibon-18.04.3, 19.11.1-sibon-0c842dca ]
+
+# beta channel
 - [ 19.10.0-beta1-gms-0134f1d5, 19.10.0-beta2-gms-58df0151, 19.10.0-beta3-gms-d4d39814 ]
 - [ 18.09.2-gms-4a5ca353, 19.08.1-gms-fad0fe00, 19.10.0-beta3-gms-d4d39814 ]
 - [ 19.02.1-gms-dc48370a, 19.08.1-gms-fad0fe00, 19.10.0-beta3-gms-d4d39814 ]
