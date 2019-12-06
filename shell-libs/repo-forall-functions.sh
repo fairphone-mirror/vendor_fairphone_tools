@@ -440,16 +440,7 @@ push_tag_to_gerrit()
 #   None
 push_current_remote_revision()
 {
-    local rev="${REPO_RREV}"
-
-    local result=0
-    git show-ref --quiet --verify "${rev}" || is_valid_ref=$?
-
-    if [ ${result} -ne 0 ] ; then
-        log_e "Revision ${rev} is not valid. Make sure to specify complete, \
-unambiguous revision, e.g., refs/tags/some_tag or refs/heads/some_branch."
-    fi
-    _git_push "${rev}:${rev}"
+    _git_push "${REPO_LREV}:${REPO_RREV}"
 }
 
 [ -n "${DEBUG}" ] && set -x || true
