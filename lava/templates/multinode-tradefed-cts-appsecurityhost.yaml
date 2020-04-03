@@ -7,4 +7,4 @@
  #}
 {% extends "multinode-tradefed-xts.yaml" %}
 {% set suite = "CTS" %}
-{% set job = {"command": "run cts --disable-reboot --include-filter CtsAppSecurityHostTestCases", "retry_command": "run cts --disable-reboot", "timeout": 24, "tags": ["cts-dualsim", "microsd"], "name_extra": "-AppSecurityHost"} %}
+{% set job = {"command": "run cts --disable-reboot --include-filter CtsAppSecurityHostTestCases", "retry_command": "run retry --disable-reboot", "timeout": 24, "tags": ["cts-dualsim", "microsd"], "name_extra": "-AppSecurityHost"} %}

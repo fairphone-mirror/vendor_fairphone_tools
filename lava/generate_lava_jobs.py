@@ -499,7 +499,7 @@ class CTS(TradefedTestSuite):
     """LAVA test jobs for the Android Compatibility Test Suite (CTS)."""
 
     name = "CTS"
-    version = "7.1_r28"
+    version = "9.0_r11"
     archive = urljoin(
         RESOURCE_HOST,
         "android/cts/android-cts-{}-linux_x86-arm.zip".format(version),
