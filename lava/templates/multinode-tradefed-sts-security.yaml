@@ -8,4 +8,4 @@
 {% extends "multinode-tradefed-xts.yaml" %}
 {% set suite = "STS" %}
 {% set build = build ~ "-userdebug" %}
-{% set job = {"command": "run sts-engbuild -m CtsSecurityTestCases", "retry_command": "run sts-engbuild", "timeout": 24, "tags": ["cts-dualsim", "microsd"], "name_extra": "-Security"} %}
+{% set job = {"command": "run sts-engbuild-no-spl-lock -l debug -m CtsSecurityTestCases", "retry_command": "run retry -l debug", "timeout": 24, "tags": ["cts-dualsim", "microsd"], "name_extra": "-Security"} %}
