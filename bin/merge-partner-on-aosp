@@ -158,6 +158,7 @@ merge_aosp_partner_on_head() {
         echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
         return 0
     fi
+    echo "INFO: Successfully merged the AOSP-Partner ref." >&2
     # Amend the commit message to get the Change-Id line
     gitdir=$(git rev-parse --git-dir)
     scp -p -P 29418 review.fairphone.software:hooks/commit-msg ${gitdir}/hooks/
