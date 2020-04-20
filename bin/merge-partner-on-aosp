@@ -61,6 +61,7 @@
 #    review.
 
 # The latest AOSP reference we want to merge on top of
+# This must be a git tag.
 AOSP_REF=${AOSP_REF:-android-7.1.2_r36}
 # The latest AOSP-Partner reference we want to merge
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
@@ -194,11 +195,19 @@ merge needs to be pushed!" >&2
 
 is_shallow=0
 
+# Make sure we have the AOSP reference locally.
+git fetch --no-tags --quiet origin refs/tags/${AOSP_REF}:refs/tags/${AOSP_REF}
+
 head_commit=$(git rev-parse HEAD)
 aosp_ref_commit=$(git rev-parse --quiet --verify "${AOSP_REF}^{commit}")
 integration_branch_commit=$(git rev-parse --quiet --verify "remotes/origin/${INTEGRATION_BRANCH}")
 staging_branch_commit=$(git rev-parse --quiet --verify "remotes/origin/${STAGING_BRANCH}")
 
+# Fail if the reference commit is not known.
+if test -z "${aosp_ref_commit}"; then
+    echo "ERROR: Cannot find the latest AOSP ref. (${AOSP_REF})." >&2
+    exit 1
+fi
 
 # Make sure we are on the integration or staging branch or on CAF
 current_known_branch=""
@@ -216,19 +225,10 @@ else
     exit 1
 fi
 
-# Make sure we are aware of the latest AOSP reference
-if test -z "${aosp_ref_commit}"; then
-    # If the project is a prebuilt one, we might have a shallow checkout.
-    # Double check the reference from the remote.
-    git fetch --no-tags --quiet origin ${AOSP_REF}
-    aosp_ref_commit=$(git rev-parse --quiet --verify 'FETCH_HEAD^{commit}')
-    if test -z "${aosp_ref_commit}"; then
-        echo "ERROR: Cannot find the latest AOSP ref. (${AOSP_REF})." >&2
-        exit 1
-    else
-        is_shallow=1
-        echo "INFO: Current checkout is shallow."
-    fi
+# If the project is a prebuilt one, we might have a shallow checkout.
+if test "$(git rev-parse --is-shallow-repository)" = "true"; then
+    is_shallow=1
+    echo "INFO: Current checkout is shallow."
 fi
 
 # Check if we have the partner ref in the repository
