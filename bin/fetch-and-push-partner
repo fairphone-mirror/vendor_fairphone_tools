@@ -2,7 +2,7 @@
 
 set -o nounset
 
-# Copyright 2018-2019 Fairphone B.V.
+# Copyright 2018-2020 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ set -o nounset
 #     tee fetch-and-push-partner-$(date +"%Y-%m-%d_%H-%M-%S").log
 #
 
-AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
+AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-pi-release}
 AOSP_PARTNER_BASE_URL=${AOSP_PARTNER_BASE_URL:-https://partner-android.googlesource.com}
 REF_IS_TAG=${REF_IS_TAG:-0}
 

@@ -62,12 +62,12 @@
 
 # The latest AOSP reference we want to merge on top of
 # This must be a git tag.
-AOSP_REF=${AOSP_REF:-android-7.1.2_r36}
+AOSP_REF=${AOSP_REF:-android-9.0.0_r55}
 # The latest AOSP-Partner reference we want to merge
-AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-nyc-mr2-release}
+AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-pi-release}
 REF_IS_RELEASE_TAG=${REF_IS_RELEASE_TAG:-0}
 # Current Security Patch Level from the AOSP-Partner reference
-AOSP_PARTNER_SPL=${AOSP_PARTNER_SPL:-2018-05-05}
+AOSP_PARTNER_SPL=${AOSP_PARTNER_SPL:-2020-05-05}
 if [ -z "${COMMIT_MESSAGE}" ]; then
     if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
         COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_REF} release tag"
@@ -76,9 +76,9 @@ if [ -z "${COMMIT_MESSAGE}" ]; then
     fi
 fi
 
-CAF_REF=${CAF_REF:-LA.UM.5.8.r1-02900-8x98.0}
-INTEGRATION_BRANCH=${INTEGRATION_BRANCH:-int/n/fp2}
-STAGING_BRANCH=${STAGING_BRANCH:-staging/n/fp2}
+CAF_REF=${CAF_REF:-LA.UM.7.2.r2-04200-8x98.0}
+INTEGRATION_BRANCH=${INTEGRATION_BRANCH:-int/p/fp2}
+STAGING_BRANCH=${STAGING_BRANCH:-staging/p/fp2}
 
 PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
 REVIEW_TOPIC=${REVIEW_TOPIC:-}
