@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright 2018-2019 Fairphone B.V.
+# Copyright 2018-2020 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -110,9 +110,7 @@ fast_forward_to_aosp_partner() {
             exit 1
         fi
     else
-        echo "INFO: PUSH_TO_REMOTE is not set to 1. Rolling back to the previous ref.…"
-        # Abandon the change
-        git checkout --quiet ${head_commit}
+        echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
     fi
     # If the fast-forward succeeds, there is nothing more to do.
     return 0
@@ -189,9 +187,7 @@ merge needs to be pushed!" >&2
             exit 1
         fi
     else
-        echo "INFO: Rolling back to the previous ref. (abandoning $(git rev-parse HEAD))…"
-        # Abandon the change
-        git checkout --quiet ${head_commit}
+        echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
     fi
 }
 
