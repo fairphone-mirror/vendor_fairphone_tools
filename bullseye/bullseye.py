@@ -115,7 +115,10 @@ if __name__ == "__main__":
                 "--apply-to-branch is not specified."
             )
 
-    manifest = AndroidManifest(args.aosp_root / ".repo" / "manifest.xml")
+    manifest = AndroidManifest(
+        manifests_root_path=args.aosp_root / ".repo" / "manifests",
+        relative_manifest_path="../manifest.xml",
+    )
     if args.apply_to_branch is not None and not args.skip_abandon:
         rollback()
 
