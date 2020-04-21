@@ -86,7 +86,7 @@ def make_arg_parser():
         "file. Default: 3.",
     )
     parser.add_argument(
-        "--version", default="7.1.2", help="Android version (e.g. 7.1.2)."
+        "--version", default="9.0.0", help="Android version (e.g. 9.0.0)."
     )
     return parser
 

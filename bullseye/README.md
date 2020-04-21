@@ -1,35 +1,8 @@
 # Bullseye: a tool for framework patches
 
-Bullseye operates on security bulleting zip files can check if the patches are already applied, do apply and apply them for you. 
+Bullseye operates on security bulleting zip files can check if the patches are already applied, do apply and apply them for you. For detailed usage instructions, run:
 
-    usage: bullseye.py [-h] --aosp-root AOSP_ROOT --zipfile ZIPFILE
-                       [--apply-to-branch APPLY_TO_BRANCH] [--use-a-number]
-                       [--dry-run] [--skip-amend] [--skip-abandon] [--quiet]
-                       [--use-old-format] [--ignore-n-leading IGNORE_N_LEADING]
-                       [--version VERSION]
-
-      Apply or check for security bulletins.
-
-      optional arguments:
-        -h, --help            show this help message and exit
-        --aosp-root AOSP_ROOT
-                              Path to AOSP root directory
-        --zipfile ZIPFILE     Path to Security Bulletin zipfile
-        --apply-to-branch APPLY_TO_BRANCH
-                              Branch to apply patches to, if this option is set
-                              patches will be applied to this branch. WARNING: This
-                              branch will abandoned if it exists already.
-        --use-a-number        Display A-number instead of patch path
-        --dry-run             Do rollback after applying the patch
-        --skip-amend          Skip amend step
-        --skip-abandon        Skip abandoning the target repo branch
-        --quiet               Be a bit quieter. (Surpress git output)
-        --use-old-format      Use old ZIPfile format. Equivalent to
-                              `--ignore-n-leading 2`.
-        --ignore-n-leading IGNORE_N_LEADING
-                              Number of leading slashes to ignore from path of
-                              patches in ZIP file. Default: 3.
-        --version VERSION     Android version (e.g. 7.1.2).
+    bullseye.py --help
 
 
 ## Checking if patches are applied
