@@ -1,5 +1,6 @@
 """Utilities to access an Android tree manifest data."""
 
+from pathlib import Path
 import re
 import xml.dom.minidom
 
@@ -33,13 +34,13 @@ class AndroidManifest:
         r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$"
     )
 
-    def __init__(self, manifest_file):
+    def __init__(self, manifest_file: Path):
         """Create an instance from an Android tree XML file."""
         self._root = self._load_manifest(manifest_file)
         self.projects = self._extract_projects(self._root)
 
     @classmethod
-    def _load_manifest(cls, manifest_file):
+    def _load_manifest(cls, manifest_file: Path):
         """Load a XML manifest.
 
         Arguments:
@@ -52,7 +53,7 @@ class AndroidManifest:
 
         """
         try:
-            root = xml.dom.minidom.parse(manifest_file)
+            root = xml.dom.minidom.parse(str(manifest_file))
         except (OSError, xml.parsers.expat.ExpatError) as exception:
             raise ValueError(
                 "Error parsing manifest %s: %s" % (manifest_file, exception)

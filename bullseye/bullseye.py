@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 import argparse
-import os
 
 from bulletin import SecurityBulletin
 from manifest import AndroidManifest
+from pathlib import Path
 from utility import exec_command
 
 
@@ -17,13 +17,13 @@ def make_arg_parser():
     parser.add_argument(
         "--aosp-root",
         required=True,
-        type=str,
+        type=Path,
         help="Path to AOSP root directory",
     )
     parser.add_argument(
         "--zipfile",
         required=True,
-        type=str,
+        type=Path,
         help="Path to Security Bulletin zipfile",
     )
     parser.add_argument(
@@ -115,9 +115,7 @@ if __name__ == "__main__":
                 "--apply-to-branch is not specified."
             )
 
-    manifest = AndroidManifest(
-        os.path.join(args.aosp_root, ".repo", "manifest.xml")
-    )
+    manifest = AndroidManifest(args.aosp_root / ".repo" / "manifest.xml")
     if args.apply_to_branch is not None and not args.skip_abandon:
         rollback()
 
