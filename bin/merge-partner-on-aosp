@@ -85,6 +85,9 @@ REVIEW_TOPIC=${REVIEW_TOPIC:-}
 PUBLIC_REVIEW=${PUBLIC_REVIEW:-0}
 
 ALLOW_FAST_FORWARD=${ALLOW_FAST_FORWARD:-0}
+# Allow having commits in the local history that are not merged yet on the
+# remote.
+ALLOW_LOCAL_COMMITS=${ALLOW_LOCAL_COMMITS:-0}
 
 
 fast_forward_to_aosp_partner() {
@@ -222,8 +225,21 @@ elif test "_${head_commit}" = "_$(git rev-parse --quiet --verify "${CAF_REF}^{co
     echo "INFO: Pointing to the CAF ref."
     current_known_branch="${CAF_REF}"
 else
-    echo "ERROR: HEAD is not pointing to the integration or staging branch, or CAF (${INTEGRATION_BRANCH}, ${STAGING_BRANCH}, ${CAF_REF})." >&2
-    exit 1
+    echo "WARNING: HEAD is not pointing to the integration or staging branch, or CAF (${INTEGRATION_BRANCH}, ${STAGING_BRANCH}, ${CAF_REF})." >&2
+fi
+
+target_branch="${current_known_branch}"
+
+# We are not on a known branch. Probably there are local, unmerged commits.
+if test -z "${current_known_branch}"; then
+    if test "${ALLOW_LOCAL_COMMITS}" -eq 1; then
+        echo "WARNING: Continuing on top of local commits. Using REPO_RREV=${REPO_RREV} as target branch." >&2
+        # Drop the refs/heads/ prefix if it exists.
+        target_branch="${REPO_RREV#refs/heads/}"
+    else
+        echo "ERROR: Aborting as we are not on a known branch and ALLOW_LOCAL_COMMITS is not enabled." >&2
+        exit 1
+    fi
 fi
 
 # If the project is a prebuilt one, we might have a shallow checkout.
@@ -267,7 +283,7 @@ if test "_${head_commit}" = "_${aosp_ref_commit}"; then
         echo "INFO: Currently pointing to the AOSP-Partner ref. (which is also the AOSP ref.)."
     else
         # Let's merge!
-        merge_aosp_partner_on_head "${head_commit}" "${current_known_branch}"
+        merge_aosp_partner_on_head "${head_commit}" "${target_branch}"
     fi
     exit 0
 # Why are not pointing to the AOSP reference?
@@ -284,5 +300,5 @@ elif test 1 -eq ${is_shallow}; then
     echo "WARNING: Shallow checkout, could not check if we merged the AOSP-Partner ref." >&2
 else
     echo "WARNING: We are on ${current_known_branch} which is not tracking AOSP. Still trying to merge…" >&2
-    merge_aosp_partner_on_head "${head_commit}" "${current_known_branch}"
+    merge_aosp_partner_on_head "${head_commit}" "${target_branch}"
 fi
