@@ -305,7 +305,11 @@ class SecurityBulletin:
                 try:
                     patches.append(
                         PlatformPatch(
-                            self._archive, item, issues, self._manifest, self._args
+                            self._archive,
+                            item,
+                            issues,
+                            self._manifest,
+                            self._args,
                         )
                     )
                 except ProjectNotFoundError as e:
