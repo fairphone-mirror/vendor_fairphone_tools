@@ -59,7 +59,7 @@ class SecurityPatch(object):
                 line = raw_line.decode("utf-8", errors="ignore")
                 if line.startswith("Change-Id"):
                     change_id = line.split()[1]
-                if line.startswith("---"):
+                if line.strip() == "---":
                     break
         return change_id
 
