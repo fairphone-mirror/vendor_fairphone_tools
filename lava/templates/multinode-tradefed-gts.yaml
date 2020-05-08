@@ -7,4 +7,4 @@
  #}
 {% extends "multinode-tradefed-xts.yaml" %}
 {% set suite = "GTS" %}
-{% set job = {"command": "run gts -l debug", "retry_command": "run retry -l debug", "battery_level": 90, "timeout": 24, "tags": ["sim", "microsd"], "worker": {"amount": 1}, "shards_param": "--shard-count"} %}
+{% set job = {"command": "run gts -l debug", "retry_command": "run retry -l debug", "battery_level": 90, "timeout": 48, "tags": ["sim", "microsd"], "worker": {"amount": 1}, "shards_param": "--shard-count"} %}
