@@ -7,7 +7,7 @@
  #  - device_type: LAVA device type to run tests on.
  #  - git_branch: Branch git checkout in the test-definitions repository.
  #  - battery_minimum_level_percent: Minimum battery charge level in percent to
- #      wait for before applying OTA updates. Defaults to 40.
+ #      wait for before applying OTA updates.
  #  - battery_charge_timeout_minutes: Maximum time in minutes to wait for to
  #      reach the minimum required battery charge level.
  #  - upgrade_path: Dictionary containing information about the upgrade path.
@@ -22,7 +22,8 @@
 {% set test_suite_tags = ["viser-license"] %}
 {% endif %}
 {% set validation_step_time_minutes = viser_scenario_timeout_minutes if upgrade_path.execute_sanity else 0 %}
-{% set upgrade_path_step_time_minutes = boot_timeout_minutes + image_deploy_timeout_minutes + battery_charge_timeout_minutes + validation_step_time_minutes %}
+{% set battery_charge_job_timeout_minutes = battery_charge_timeout_minutes + 10 %}
+{% set upgrade_path_step_time_minutes = boot_timeout_minutes + image_deploy_timeout_minutes + battery_charge_job_timeout_minutes + validation_step_time_minutes %}
 {% set upgrade_path_time_minutes = upgrade_path.path|length * upgrade_path_step_time_minutes %}
 {% set timeout = ((lxc_setup_time_minutes + upgrade_path_time_minutes) / 60)|round(method='ceil')|int %}
 {% include "partials/singlenode-header.yaml" %}
@@ -52,7 +53,19 @@ actions:
 {% set test_name_extra = "-" + loop.index|string %}
 
 {# Wait for charged battery first. #}
-{% include "partials/wait-battery-charged.yaml" %}
+- test:
+    namespace: tlxc
+    timeout:
+        minutes: {{ battery_charge_job_timeout_minutes }}
+    definitions:
+    - repository: ssh://review.fairphone.software:29418/Infra/lava/qa/test-definitions
+      from: git
+      branch: {{ git_branch }}
+      path: automated/android/wait-battery-charged/wait-battery-charged.yaml
+      name: wait-battery-charged
+      params:
+        REQUIRED_BATTERY_LEVEL_PERCENT: {{ battery_minimum_level_percent }}
+        BATTERY_CHARGE_TIMEOUT_MINUTES: {{ battery_charge_timeout_minutes }}
 
 
 {% if upgrade_path.otas[previous_build] %}

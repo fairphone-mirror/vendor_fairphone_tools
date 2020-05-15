@@ -1,6 +1,7 @@
 lxc_setup_time_minutes: 30
 adb_connect_timeout_seconds: 60
 battery_charge_timeout_minutes: 180
+battery_minimum_level_percent: 40
 boot_timeout_minutes: 30
 boot_action_timeout_minutes: 31
 network_connect_timeout_minutes: 5
