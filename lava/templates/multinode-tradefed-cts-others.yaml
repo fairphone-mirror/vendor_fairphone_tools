@@ -7,4 +7,4 @@
  #}
 {% extends "multinode-tradefed-xts.yaml" %}
 {% set suite = "CTS" %}
-{% set job = {"command": "run cts --disable-reboot --exclude-filter CtsAppSecurityHostTestCases --exclude-filter CtsDeqpTestCases --exclude-filter CtsMediaTestCases --exclude-filter CtsNetTestCases", "retry_command": "run retry --disable-reboot", "shards_param": "--shard-count", "timeout": 48, "tags": ["cts-dualsim", "microsd"], "worker": {"amount": 2}, "name_extra": "-excluding-AppSecurityHost-Deqp-Media-Net"} %}
+{% set job = {"command": "run cts --disable-reboot --exclude-filter CtsAppSecurityHostTestCases --exclude-filter CtsDeqpTestCases --exclude-filter CtsMediaTestCases --exclude-filter CtsNetTestCases", "retry_command": "run retry --disable-reboot", "battery_level": 90, "shards_param": "--shard-count", "timeout": 48, "tags": ["cts-dualsim", "microsd"], "worker": {"amount": 2}, "name_extra": "-excluding-AppSecurityHost-Deqp-Media-Net"} %}

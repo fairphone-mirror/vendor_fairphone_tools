@@ -10,6 +10,8 @@
  #  - job
  #    - commands: The TradeFed test suite command to execute.
  #    - retry_commands: The TradeFed test suite command to execute on retry.
+ #    - battery_level (optional): The minimum battery level (in percent)
+ #      each device under test should feature before each suite run.
  #    - timeout: The job timeout in hours.
  #    - name_extra (optionnal): An extra string appended to the job name.
  #      Defaults to the empty string.
@@ -94,6 +96,9 @@ actions:
       path: automated/android/multinode/tradefed/tradefed-multinode.yaml
       branch: {{ git_branch }}
       params:
+        {% if job.battery_level %}
+        MINIMUM_BATTERY_LEVEL: "{{ job.battery_level }}"
+        {% endif %}
         TEST_PARAMS: "{{ job.command }}"
         TEST_RETRY_PARAMS: "{{ job.retry_command }}"
         {% if job.shards_param %}
