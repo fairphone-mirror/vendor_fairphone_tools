@@ -517,8 +517,8 @@ class GTS(TradefedTestSuite):
     """LAVA test jobs for the Google Mobile Services Test Suite (GTS)."""
 
     name = "GTS"
-    version = "7.0_r4"
-    archive = urljoin(RESOURCE_HOST, "android/gts/android-gts-7_r4-6219464.zip")
+    version = "7.0_r5"
+    archive = urljoin(RESOURCE_HOST, "android/gts/android-gts-7_r5-6497315.zip")
     templates = ["multinode-tradefed-gts.yaml"]
 
 
