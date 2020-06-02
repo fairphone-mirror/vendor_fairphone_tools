@@ -895,9 +895,9 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--android-release",
         type=str,
-        default="7.1",
+        default="9.0",
         help=(
-            'Android release number of the build to test. Defaults to "7.1".'
+            'Android release number of the build to test. Defaults to "9.0".'
         ),
     )
     parser.add_argument(
