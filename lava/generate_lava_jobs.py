@@ -842,13 +842,13 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         "--dev-build",
         type=str,
         help=(
-            "Generate jobs for a development build: system, boot and recovery "
-            "images will be downloaded from the `dev/<DEV_BUILD>/` folder on "
-            "the LAVA data host. All other images will still be downloaded "
-            "from the `rel/<BUILD>-factory/` folder, assuming that radio "
-            "images and similar are usually not built during development. "
-            "Additionally, <DEV_BUILD> will appear in the test jobs names "
-            "instead of <build>.\n"
+            "Generate jobs for a development build: system, boot, recovery and "
+            "cache images will be downloaded from the `dev/<DEV_BUILD>/` "
+            "folder on the LAVA data host. All other images will still be "
+            "downloaded from the `rel/<BUILD>-factory/` folder, assuming that "
+            "radio images and similar are usually not built during "
+            "development. Additionally, <DEV_BUILD> will appear in the test "
+            "jobs names instead of <build>.\n"
             "This parameter is only compatible with single-build test suites."
         ),
     )

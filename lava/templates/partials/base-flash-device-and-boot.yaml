@@ -38,6 +38,8 @@
         url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ system_images_path }}/recovery.img"
       system:
         url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ system_images_path }}/system.img"
+      cache:
+        url: "{{ resource_host_base_url }}/{{ device_type }}/images/{{ system_images_path }}/cache.img"
       userdata:
         url: "{{ resource_host_base_url }}/{{ device_type }}/automation/android-{{ deploy_android_release }}/userdata.img.xz"
         compression: xz
