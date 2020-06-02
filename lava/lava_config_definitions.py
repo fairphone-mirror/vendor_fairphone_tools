@@ -1,4 +1,4 @@
-# Copyright 2019 Fairphone B.V.
+# Copyright 2019-2020 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -99,6 +99,7 @@ class DeviceTypeDefinition:
         Arguments:
             yaml_path: Path pointing to the source YAML file.
             lavacli: lavacli wrapper instance.
+
         """
         self._yaml_path = yaml_path
         self.device_type_name = self._yaml_path.stem
@@ -326,6 +327,7 @@ class LAVAInstanceConfigDeployer:
                 Name of the lavacli identity for connecting and authorizing at
                 the LAVA instance to configure. This identity must be set up
                 before using this class.
+
         """
         self._instace_def_file = instance_definition_file
         self._instance_defs = yaml.safe_load(self._instace_def_file.read_text())

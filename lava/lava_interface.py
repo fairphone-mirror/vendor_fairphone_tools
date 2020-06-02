@@ -1,4 +1,4 @@
-# Copyright 2019 Fairphone B.V.
+# Copyright 2019-2020 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -61,6 +61,7 @@ class Lavacli:
                 lavacli identity for connecting and authorizing at a LAVA
                 instance through lavacli. This identity needs to be configured
                 in lavacli before making calls through this class.
+
         """
         self._identity = identity
 

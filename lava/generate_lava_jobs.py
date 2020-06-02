@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2018-2019 Fairphone B.V.
+# Copyright 2018-2020 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -34,7 +34,6 @@ Environment variables:
 
 import argparse
 import itertools
-import math
 import os
 from pathlib import Path, PurePosixPath
 import sys
@@ -208,9 +207,7 @@ class DeviceTypeConfig:
             ]
 
         try:
-            return [
-                self.hardware_configs[name] for name in config_names
-            ]
+            return [self.hardware_configs[name] for name in config_names]
         except KeyError as e:
             print(
                 "ERROR: Non-existent hardware configuration selected for "
@@ -383,7 +380,9 @@ class TestSuite:
             loader=FileSystemLoader(str(template_dir)),
         )
 
-        common_vars = yaml.safe_load((template_dir / "common-vars.yaml").read_text())
+        common_vars = yaml.safe_load(
+            (template_dir / "common-vars.yaml").read_text()
+        )
         template_kwargs = {
             **self._template_kwargs(),
             **(extra_template_kwargs if extra_template_kwargs else {}),
