@@ -50,6 +50,9 @@ builds:
   19.12.1-beta1-gms-78666d00:
     android_version: "7.1"
     fingerprint: Fairphone/FP2/FP2:7.1.2/19.12.1-beta1/gms-78666d00:user/beta,release-keys
+  20.06.2-beta.0-gms-2be3ddeb:
+    android_version: "9.0"
+    fingerprint: Fairphone/FP2/FP2:9/20.06.2-beta.0/gms-2be3ddeb:user/beta,release-keys
 
   # Fairphone Open ("Sibon")
   sibon-17.04.0:
