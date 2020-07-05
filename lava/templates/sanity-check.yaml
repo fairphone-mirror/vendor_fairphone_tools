@@ -14,6 +14,7 @@
  #      This causes the whole test run to abort and be marked as incomplete.
  #  - artifactorial_token: Secret token for authenticating at Artifactorial.
  #}
+{% set distribution = { "name": debian, "release": buster } %}
 {% set timeout = 2 %}
 {% set test_suite_tags = ["viser-license"] %}
 {% include "partials/singlenode-header.yaml" %}

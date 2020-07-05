@@ -12,6 +12,6 @@ tags: {{ hardware_config.tags + test_suite_tags|default([]) }}
 protocols:
   lava-lxc:
     name: lxc-{{ device_type }}
-    template: debian
-    distribution: debian
-    release: stretch
+    template: {{ distribution.name|default('debian') }}
+    distribution: {{ distribution.name|default('debian') }}
+    release: {{ distribution.release|default('stretch') }}
