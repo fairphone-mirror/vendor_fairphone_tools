@@ -1,10 +1,28 @@
 #!/usr/bin/env python3
+
+# Copyright 2019-2020 Fairphone B.V.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
 """Generate public Android manifests for FP2."""
 
 import argparse
+import logging
 
 from lxml import etree
 
+__log__ = logging.getLogger(__name__)
 
 PUBLIC_MANIFEST_REMOTE = {"name": "origin", "fetch": ".."}
 PROJECT_FOR_INTERNAL_ONLY = [
@@ -14,6 +32,8 @@ PROJECT_FOR_INTERNAL_ONLY = [
     "vendor/dozuki/apps/iFixit",
     "vendor/fairphone/fp2-gms",
     "vendor/fairphone/fp2-open",
+    "vendor/google/partner_gms",
+    "vendor/google/unbundled_apps",
     "vendor/google-extra/apps/GoogleCamera",
     "vendor/orange",
     "vendor/orange/appsorange",
@@ -45,7 +65,11 @@ def generate_public_manifest(args: argparse.Namespace):
         if project_name in PROJECT_FOR_INTERNAL_ONLY:
             project.getparent().remove(project)
             PROJECT_FOR_INTERNAL_ONLY.remove(project_name)
-    assert not PROJECT_FOR_INTERNAL_ONLY
+    if PROJECT_FOR_INTERNAL_ONLY:
+        __log__.warning(
+            "Internal projects not found in this manifest: %s",
+            ", ".join(PROJECT_FOR_INTERNAL_ONLY),
+        )
 
     # Print while indenting, putting elements on separate lines etc.
     # Have a uppercase "UTF-8" statement as in the AOSP manifest.
