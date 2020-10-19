@@ -447,9 +447,6 @@ push_tag_to_gerrit()
 #   None
 push_current_remote_revision()
 {
-    # Fetch again to ensure we unshallow if needed.
-    _git_fetch "${REPO_RREV}"
-    # Push from the current local to the remote revision on the target Gerrit.
     _git_push "${REPO_LREV}:${REPO_RREV}"
 }
 
