@@ -131,22 +131,12 @@ _local_ref_exists()
 _git_fetch()
 {
     local ref_spec="$1"
-    local unshallow_only=false
-    if [ $# -eq 2 ] ; then
-        if [ "$2" = "--unshallow_only" ]; then
-            unshallow_only=true
-        else
-            log_e "Error in _git_fetch: Invalid second parameter: $2"
-        fi
-    fi
 
     # Update shallow copies if needed
     local unshallow=
     if [ -f .git/shallow ] ; then
         log_i "Removing shallow clone for ${REPO_PROJECT}"
         unshallow="--unshallow"
-    elif [ "${unshallow_only}" = true ]; then
-        return 0
     fi
 
     local result=0
@@ -458,7 +448,7 @@ push_tag_to_gerrit()
 push_current_remote_revision()
 {
     # Fetch again to ensure we unshallow if needed.
-    _git_fetch "${REPO_RREV}" --unshallow_only
+    _git_fetch "${REPO_RREV}"
     # Push from the current local to the remote revision on the target Gerrit.
     _git_push "${REPO_LREV}:${REPO_RREV}"
 }
