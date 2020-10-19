@@ -305,6 +305,7 @@ _push_current_remote_revisions()
 
     ${repo_forall} ${REPO_PROJECTS} --command \
         '. $1; \
+        remove_shallow_clone; \
         push_current_remote_revision' \
         "${REPO_FORALL_FUNCTIONS}"
 }
