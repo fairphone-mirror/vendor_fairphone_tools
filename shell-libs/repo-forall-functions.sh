@@ -1,4 +1,4 @@
-# Copyright 2018-2019 Fairphone B.V.
+# Copyright 2018-2020 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -56,6 +56,7 @@ VERBOSE="${VERBOSE:-}"
 DEBUG="${DEBUG:-}"
 DRY_RUN="${DRY_RUN:-}" #'--dry-run'. If set, run ssh/git commands without modify remote.
 
+PUSH_SKIP_VALIDATION="${PUSH_SKIP_VALIDATION:-false}"
 TARGET_GERRIT_NAME="${TARGET_GERRIT_NAME:-fairphone}"
 TARGET_GERRIT_URL="${TARGET_GERRIT_URL:-review.fairphone.software}"
 TARGET_GERRIT_PORT="${TARGET_GERRIT_PORT:-29418}"
@@ -167,6 +168,7 @@ _git_fetch()
 # Globals:
 #   TARGET_GERRIT_NAME
 #   DRY_RUN
+#   PUSH_SKIP_VALIDATION
 # Arguments:
 #   ref_spec    Specify what destination ref to update with what source object.
 # Returns:
@@ -175,8 +177,13 @@ _git_push()
 {
     local ref_spec="$1"
 
+    local param_skip_validation=""
+    if [ "${PUSH_SKIP_VALIDATION}" = true ]; then
+        param_skip_validation="-o skip-validation"
+    fi
+
     local result=0
-    git push ${DRY_RUN} "${TARGET_GERRIT_NAME}" "${ref_spec}" || result=$?
+    git push ${DRY_RUN} ${param_skip_validation} "${TARGET_GERRIT_NAME}" "${ref_spec}" || result=$?
 
     case $result in
         0)

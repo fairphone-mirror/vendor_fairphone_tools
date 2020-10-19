@@ -49,7 +49,7 @@ $0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
 [-rb|--remote-branch REMOTE_BRANCH TARGET_BRANCH] [-nt|--new-tag NEW_TAG]
 [-rt|--remote-tag REMOTE_TAG] [-g|--groups "<group1>,..."]
 [-p|--projects "project1 project2"] [-d|--debug] [-v|--verbose]
-[-n|--dry-run] [-s|--skip-init] [-h|--help]
+[-n|--dry-run] [-s|--skip-init] [--push-skip-validation] [-h|--help]
 
 
 Options:
@@ -98,6 +98,11 @@ Options:
                                   Only set this if you are sure all projects
                                   have been synced and point to the correct
                                   remote and revision.
+--push-skip-validation          : Add '-o skip-validation' to git push calls.
+                                  This can be necessary when pushing new
+                                  histories with a lot of commits that get
+                                  otherwise rejected by Gerrit. Requires
+                                  extended permissions, see the Gerrit docs.
 -h, --help                      : Print this help message
 
 Examples:
@@ -179,6 +184,7 @@ _prepare_projects()
 # Create a local branch at the manifest revisions and push to the target gerrit.
 #
 # Globals:
+#   PUSH_SKIP_VALIDATION
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
@@ -207,6 +213,7 @@ _import_new_branch()
 # Fetch a remote branch and push to the target gerrit.
 #
 # Globals:
+#   PUSH_SKIP_VALIDATION
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
@@ -234,6 +241,7 @@ _import_remote_branch()
 # Create a new tag at the manifest revisions and push to the target gerrit.
 #
 # Globals:
+#   PUSH_SKIP_VALIDATION
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
@@ -259,6 +267,7 @@ _import_new_tag()
 # Fetch a remote tag and push to the target gerrit.
 #
 # Globals:
+#   PUSH_SKIP_VALIDATION
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
 # Arguments:
@@ -282,6 +291,7 @@ _import_remote_tag()
 # Push current remote revisions to the target gerrit
 #
 # Globals:
+#   PUSH_SKIP_VALIDATION
 #   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
@@ -415,6 +425,10 @@ while [ $# -gt 0 ]; do
             SKIP_INIT=true
             shift 1
             ;;
+        --push-skip-validation)
+            PUSH_SKIP_VALIDATION=true
+            shift 1
+            ;;
         -h|--help)
             _usage
             exit 0
@@ -427,6 +441,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+export PUSH_SKIP_VALIDATION
 export TARGET_GERRIT_NAME
 export TARGET_GERRIT_URL
 export TARGET_GERRIT_PORT
