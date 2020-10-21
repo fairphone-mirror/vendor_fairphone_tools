@@ -129,7 +129,6 @@ _init_projects()
 {
     local manifest="$1"
     local groups="${2:-"all"}"
-    local platform="${3:-"linux"}"
 
     # Manifest must be set and point to a valid file
     if [ -z "${manifest}" ] || [ ! -f ".repo/manifests/${manifest}" ] ; then
@@ -141,7 +140,6 @@ _init_projects()
     repo init \
         --manifest-name="${manifest}" \
         --groups="${groups}" \
-        --platform="${platform}"
 
     log_bold "Repo sync:"
     repo sync --current-branch --detach --no-tags ${REPO_PROJECTS}
@@ -459,7 +457,7 @@ croot
 
 # Initialize Android tree
 if [ -z "${SKIP_INIT}" ] ; then
-    _init_projects  "${MANIFEST}" "${MANIFEST_GROUPS}" "${MANIFEST_PLATFORM}"
+    _init_projects  "${MANIFEST}" "${MANIFEST_GROUPS}"
 fi
 
 _prepare_projects
