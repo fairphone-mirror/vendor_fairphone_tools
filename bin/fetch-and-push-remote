@@ -103,6 +103,10 @@ Options:
                                   histories with a lot of commits that get
                                   otherwise rejected by Gerrit. Requires
                                   extended permissions, see the Gerrit docs.
+--depth                         : Use a custom default depth for \`repo init\`.
+                                  This is most useful with our custom parameter
+                                  value \`--depth -1\` in repo to force
+                                  unshallow checkouts of all projects.
 -h, --help                      : Print this help message
 
 Examples:
@@ -129,6 +133,10 @@ _init_projects()
 {
     local manifest="$1"
     local groups="${2:-"all"}"
+    local depth_param=""
+    if [ -n "${REPO_DEPTH}" ]; then
+        depth_param="--depth ${REPO_DEPTH}"
+    fi
 
     # Manifest must be set and point to a valid file
     if [ -z "${manifest}" ] || [ ! -f ".repo/manifests/${manifest}" ] ; then
@@ -140,6 +148,7 @@ _init_projects()
     repo init \
         --manifest-name="${manifest}" \
         --groups="${groups}" \
+        ${depth_param}
 
     log_bold "Repo sync:"
     repo sync --current-branch --detach --no-tags ${REPO_PROJECTS}
@@ -427,6 +436,10 @@ while [ $# -gt 0 ]; do
         --push-skip-validation)
             PUSH_SKIP_VALIDATION=true
             shift 1
+            ;;
+        --depth)
+            REPO_DEPTH="$2"
+            shift 2
             ;;
         -h|--help)
             _usage
