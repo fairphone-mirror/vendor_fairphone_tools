@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright 2018-2020 Fairphone B.V.
+# Copyright 2018-2021 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -49,7 +49,8 @@ $0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
 [-rb|--remote-branch REMOTE_BRANCH TARGET_BRANCH] [-nt|--new-tag NEW_TAG]
 [-rt|--remote-tag REMOTE_TAG] [-g|--groups "<group1>,..."]
 [-p|--projects "project1 project2"] [-d|--debug] [-v|--verbose]
-[-n|--dry-run] [-s|--skip-init] [--push-skip-validation] [-h|--help]
+[-n|--dry-run] [-s|--skip-init] [--push-skip-validation] [--depth REPO_DEPTH]
+[-h|--help]
 
 
 Options:
@@ -438,6 +439,10 @@ while [ $# -gt 0 ]; do
             shift 1
             ;;
         --depth)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
             REPO_DEPTH="$2"
             shift 2
             ;;
