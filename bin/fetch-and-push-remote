@@ -61,9 +61,8 @@ Options:
                                 : Remote manifest branch or revision to
                                   initialize from. Default to the current one if
                                   unset. See also --skip-init.
--m,  --manifest MANIFEST        : Local hosted remote manifest found in
-                                  ".repo/manifests/". Used for initialising the
-                                  local tree (see also --skip-init).
+-m,  --manifest MANIFEST        : Remote manifest file to initialize the tree
+                                  from. See also --skip-init.
 -gn, --target-gerrit-name NAME  : Git remote name of the target gerrit.
                                   Default: "${TARGET_GERRIT_NAME}"
 -gu, --target-gerrit-url URL    : URL of the target gerrit. Only access via ssh
@@ -156,6 +155,10 @@ _init_projects()
         manifest_branch_param="-b ${manifest_branch}"
     fi
     local manifest="$3"
+    local manifest_param=""
+    if [ -n "${manifest}" ]; then
+        manifest_param="--manifest-name ${manifest}"
+    fi
     local groups="${4:-"all"}"
     local depth_param=""
     if [ -n "${REPO_DEPTH}" ]; then
@@ -166,17 +169,11 @@ _init_projects()
         jobs_param="--jobs ${REPO_NUM_JOBS}"
     fi
 
-    # Manifest must be set and point to a valid file
-    if [ -z "${manifest}" ] || [ ! -f ".repo/manifests/${manifest}" ] ; then
-        log_e "Cannot find reference remote manifest \
-            $(pwd)/.repo/manifests/${manifest}"
-    fi
-
     log_bold "Repo init:"
     repo init \
         ${manifest_branch_param} \
         ${manifest_url_param} \
-        --manifest-name="${manifest}" \
+        ${manifest_param} \
         --groups="${groups}" \
         ${depth_param}
 
@@ -527,9 +524,6 @@ repo_forall='repo --no-pager forall --abort-on-errors --verbose'
 if [ -n "${REPO_NUM_JOBS:-}" ]; then
     repo_forall="${repo_forall} --jobs ${REPO_NUM_JOBS}"
 fi
-
-# Navigate to the Android's root
-croot
 
 # Initialize Android tree
 if [ -z "${SKIP_INIT}" ] ; then
