@@ -50,7 +50,7 @@ $0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
 [-rt|--remote-tag REMOTE_TAG] [-g|--groups "<group1>,..."]
 [-p|--projects "project1 project2"] [-d|--debug] [-v|--verbose]
 [-n|--dry-run] [-s|--skip-init] [--push-skip-validation] [--depth REPO_DEPTH]
-[-h|--help]
+[-j|--jobs REPO_NUM_JOBS] [-h|--help]
 
 
 Options:
@@ -108,6 +108,10 @@ Options:
                                   This is most useful with our custom parameter
                                   value \`--depth -1\` in repo to force
                                   unshallow checkouts of all projects.
+-j, --jobs                      : Number of jobs for repo sync and forall. Use
+                                  this to speed up overall job execution. This
+                                  can make logs unusable, so it's on 1 by
+                                  default.
 -h, --help                      : Print this help message
 
 Examples:
@@ -138,6 +142,10 @@ _init_projects()
     if [ -n "${REPO_DEPTH}" ]; then
         depth_param="--depth ${REPO_DEPTH}"
     fi
+    local jobs_param=""
+    if [ -n "${REPO_NUM_JOBS:-}" ]; then
+        jobs_param="--jobs ${REPO_NUM_JOBS}"
+    fi
 
     # Manifest must be set and point to a valid file
     if [ -z "${manifest}" ] || [ ! -f ".repo/manifests/${manifest}" ] ; then
@@ -152,10 +160,8 @@ _init_projects()
         ${depth_param}
 
     log_bold "Repo sync:"
-    repo sync --current-branch --detach --no-tags ${REPO_PROJECTS}
+    repo sync ${jobs_param} --current-branch --detach --no-tags ${REPO_PROJECTS}
 }
-
-repo_forall='repo --no-pager forall --abort-on-errors --verbose'
 
 # Add target remote and create new remote projects if needed.
 #
@@ -446,6 +452,14 @@ while [ $# -gt 0 ]; do
             REPO_DEPTH="$2"
             shift 2
             ;;
+        -j|--jobs)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            REPO_NUM_JOBS="$2"
+            shift 2
+            ;;
         -h|--help)
             _usage
             exit 0
@@ -468,6 +482,13 @@ REPO_FORALL_FUNCTIONS="${SHELL_LIBS}/repo-forall-functions.sh"
 if [ ! -f "${REPO_FORALL_FUNCTIONS}" ] ; then
     log_e "Unable to find repo-forall-functions.sh" || _usage >&2
     exit 1
+fi
+
+# repo_forall needs to be a variable the way it's used right now. Also, it needs
+# to be defined after argument parsing.
+repo_forall='repo --no-pager forall --abort-on-errors --verbose'
+if [ -n "${REPO_NUM_JOBS:-}" ]; then
+    repo_forall="${repo_forall} --jobs ${REPO_NUM_JOBS}"
 fi
 
 # Navigate to the Android's root
