@@ -45,15 +45,22 @@ Locally defined branches and tags based on the remote's manifest project
 revisions can also be created and pushed to the target remote.
 
 Usage:
-$0 [-m|--manifest MANIFEST] [-nb|--new-branch NEW_BRANCH]
-[-rb|--remote-branch REMOTE_BRANCH TARGET_BRANCH] [-nt|--new-tag NEW_TAG]
-[-rt|--remote-tag REMOTE_TAG] [-g|--groups "<group1>,..."]
-[-p|--projects "project1 project2"] [-d|--debug] [-v|--verbose]
-[-n|--dry-run] [-s|--skip-init] [--push-skip-validation] [--depth REPO_DEPTH]
-[-j|--jobs REPO_NUM_JOBS] [-h|--help]
+$0 [-u|--url MANIFEST_URL] [-b|--manifest-branch] [-m|--manifest MANIFEST]
+[-nb|--new-branch NEW_BRANCH] [-rb|--remote-branch REMOTE_BRANCH TARGET_BRANCH]
+[-nt|--new-tag NEW_TAG] [-rt|--remote-tag REMOTE_TAG]
+[-g|--groups "<group1>,..."] [-p|--projects "project1 project2"] [-d|--debug]
+[-v|--verbose] [-n|--dry-run] [-s|--skip-init] [--push-skip-validation]
+[--depth REPO_DEPTH] [-j|--jobs REPO_NUM_JOBS] [-h|--help]
 
 
 Options:
+-u,  --url MANIFEST_URL         : Remote manifest URL to initialize from.
+                                  Default to the current one if unset. See also
+                                  --skip-init.
+-b,  --manifest-branch MANIFEST_BRANCH
+                                : Remote manifest branch or revision to
+                                  initialize from. Default to the current one if
+                                  unset. See also --skip-init.
 -m,  --manifest MANIFEST        : Local hosted remote manifest found in
                                   ".repo/manifests/". Used for initialising the
                                   local tree (see also --skip-init).
@@ -129,6 +136,8 @@ heredoc
 # Globals:
 #   REPO_PROJECTS
 # Arguments:
+#   manifest_url Remote manifest URL. If empty, the current one in local repo
+#               tree will be used.
 #   manifest    Remote manifest to use.
 #   groups      repo groups to use.
 #   platform    repo platform to use.
@@ -136,8 +145,18 @@ heredoc
 #   None
 _init_projects()
 {
-    local manifest="$1"
-    local groups="${2:-"all"}"
+    local manifest_url="${1:-}"
+    local manifest_url_param=""
+    if [ -n "${manifest_url}" ]; then
+        manifest_url_param="-u ${manifest_url}"
+    fi
+    local manifest_branch="${2:-}"
+    local manifest_branch_param=""
+    if [ -n "${manifest_branch}" ]; then
+        manifest_branch_param="-b ${manifest_branch}"
+    fi
+    local manifest="$3"
+    local groups="${4:-"all"}"
     local depth_param=""
     if [ -n "${REPO_DEPTH}" ]; then
         depth_param="--depth ${REPO_DEPTH}"
@@ -155,6 +174,8 @@ _init_projects()
 
     log_bold "Repo init:"
     repo init \
+        ${manifest_branch_param} \
+        ${manifest_url_param} \
         --manifest-name="${manifest}" \
         --groups="${groups}" \
         ${depth_param}
@@ -326,6 +347,22 @@ _push_current_remote_revisions()
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        -u|--url)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            MANIFEST_URL="$2"
+            shift 2
+            ;;
+        -b|--manifest-branch)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            MANIFEST_BRANCH="$2"
+            shift 2
+            ;;
         -m|--manifest)
             if [ $# -lt 2 ]; then
                 _usage >&2
@@ -496,7 +533,7 @@ croot
 
 # Initialize Android tree
 if [ -z "${SKIP_INIT}" ] ; then
-    _init_projects  "${MANIFEST}" "${MANIFEST_GROUPS}"
+    _init_projects "${MANIFEST_URL}" "${MANIFEST_BRANCH}" "${MANIFEST}" "${MANIFEST_GROUPS}"
 fi
 
 _prepare_projects
