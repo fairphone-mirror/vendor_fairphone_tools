@@ -50,7 +50,7 @@ $0 [-u|--url MANIFEST_URL] [-b|--manifest-branch] [-m|--manifest MANIFEST]
 [-nt|--new-tag NEW_TAG] [-rt|--remote-tag REMOTE_TAG]
 [-g|--groups "<group1>,..."] [-p|--projects "project1 project2"] [-d|--debug]
 [-v|--verbose] [-n|--dry-run] [-s|--skip-init] [--push-skip-validation]
-[--depth REPO_DEPTH] [-j|--jobs REPO_NUM_JOBS] [-h|--help]
+[--repo-url REPO_URL] [--depth REPO_DEPTH] [-j|--jobs REPO_NUM_JOBS] [-h|--help]
 
 
 Options:
@@ -110,6 +110,7 @@ Options:
                                   histories with a lot of commits that get
                                   otherwise rejected by Gerrit. Requires
                                   extended permissions, see the Gerrit docs.
+--repo-url                      : Pass a custom repo tool URL to repo init.
 --depth                         : Use a custom default depth for \`repo init\`.
                                   This is most useful with our custom parameter
                                   value \`--depth -1\` in repo to force
@@ -160,6 +161,10 @@ _init_projects()
         manifest_param="--manifest-name ${manifest}"
     fi
     local groups="${4:-"all"}"
+    local repo_url_param=""
+    if [ -n "${REPO_URL}" ]; then
+        repo_url_param="--repo-url ${REPO_URL}"
+    fi
     local depth_param=""
     if [ -n "${REPO_DEPTH}" ]; then
         depth_param="--depth ${REPO_DEPTH}"
@@ -175,6 +180,7 @@ _init_projects()
         ${manifest_url_param} \
         ${manifest_param} \
         --groups="${groups}" \
+        ${repo_url_param} \
         ${depth_param}
 
     log_bold "Repo sync:"
@@ -477,6 +483,14 @@ while [ $# -gt 0 ]; do
         --push-skip-validation)
             PUSH_SKIP_VALIDATION=true
             shift 1
+            ;;
+        --repo-url)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            REPO_URL="$2"
+            shift 2
             ;;
         --depth)
             if [ $# -lt 2 ]; then
