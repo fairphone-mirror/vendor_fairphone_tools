@@ -535,6 +535,9 @@ fi
 # repo_forall needs to be a variable the way it's used right now. Also, it needs
 # to be defined after argument parsing.
 repo_forall='repo --no-pager forall --abort-on-errors --verbose'
+if [ -n "${MANIFEST_GROUPS}" ]; then
+    repo_forall="${repo_forall} --groups=${MANIFEST_GROUPS}"
+fi
 if [ -n "${REPO_NUM_JOBS:-}" ]; then
     repo_forall="${repo_forall} --jobs ${REPO_NUM_JOBS}"
 fi
