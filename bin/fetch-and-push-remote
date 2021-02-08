@@ -110,7 +110,10 @@ Options:
                                   histories with a lot of commits that get
                                   otherwise rejected by Gerrit. Requires
                                   extended permissions, see the Gerrit docs.
---repo-url                      : Pass a custom repo tool URL to repo init.
+--repo-url                      : Pass a custom repo tool URL to repo init. If
+                                  set, --no-repo-verify will be passed to repo
+                                  init as well to accept unsigned commits in the
+                                  repo tool git history.
 --depth                         : Use a custom default depth for \`repo init\`.
                                   This is most useful with our custom parameter
                                   value \`--depth -1\` in repo to force
@@ -163,7 +166,7 @@ _init_projects()
     local groups="${4:-"all"}"
     local repo_url_param=""
     if [ -n "${REPO_URL}" ]; then
-        repo_url_param="--repo-url ${REPO_URL}"
+        repo_url_param="--repo-url ${REPO_URL} --no-repo-verify"
     fi
     local depth_param=""
     if [ -n "${REPO_DEPTH}" ]; then
