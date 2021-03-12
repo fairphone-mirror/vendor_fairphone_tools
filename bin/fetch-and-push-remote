@@ -87,8 +87,8 @@ Options:
                                   across projects.
 -g, --groups "<group>,..."      : Quote enclosed, comma separated, manifest
                                   groups.
-                                  Default: "all"
-                                  E.g. "pdk,pdk-qcom"
+                                  Default: unset (all but "notdefault" projects)
+                                  E.g. "all" or "pdk,pdk-qcom"
 -p, --projects "project ..."    : Quote enclosed, space separated, list of
                                   projects to work on. When undefined script
                                   will run commands on all projects allowed by
@@ -163,7 +163,10 @@ _init_projects()
     if [ -n "${manifest}" ]; then
         manifest_param="--manifest-name ${manifest}"
     fi
-    local groups="${4:-"all"}"
+    local groups="${4:-}"
+    if [ -n "${groups}" ]; then
+        manifest_groups_param="--groups=${groups}"
+    fi
     local repo_url_param=""
     if [ -n "${REPO_URL}" ]; then
         repo_url_param="--repo-url ${REPO_URL} --no-repo-verify"
@@ -182,7 +185,7 @@ _init_projects()
         ${manifest_branch_param} \
         ${manifest_url_param} \
         ${manifest_param} \
-        --groups="${groups}" \
+        ${manifest_groups_param} \
         ${repo_url_param} \
         ${depth_param}
 
