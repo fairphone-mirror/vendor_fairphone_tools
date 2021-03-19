@@ -82,7 +82,7 @@ STAGING_BRANCH=${STAGING_BRANCH:-staging/p/fp2}
 
 PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
 REVIEW_TOPIC=${REVIEW_TOPIC:-}
-PUBLIC_REVIEW=${PUBLIC_REVIEW:-0}
+WIP_CHANGES=${WIP_CHANGES:-1}
 
 ALLOW_FAST_FORWARD=${ALLOW_FAST_FORWARD:-0}
 # Allow having commits in the local history that are not merged yet on the
@@ -182,11 +182,11 @@ merge needs to be pushed!" >&2
         if [ "${REVIEW_TOPIC}" ]; then
             topic_param="-o topic=${REVIEW_TOPIC}"
         fi
-        local reference="drafts"
-        if [ "${PUBLIC_REVIEW}" -eq 1 ]; then
-            reference="for"
+        local wip_option=""
+        if [ "${WIP_CHANGES}" -eq 1 ]; then
+            wip_option="%wip"
         fi
-        git push --quiet origin HEAD:refs/${reference}/${target_branch} ${topic_param}
+        git push --quiet origin HEAD:refs/for/${target_branch}${wip_option} ${topic_param}
         if test $? -ne 0; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
             exit 1
