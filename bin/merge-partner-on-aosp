@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright 2018-2020 Fairphone B.V.
+# Copyright 2018-2021 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -178,15 +178,15 @@ merge needs to be pushed!" >&2
     fi
     if test 1 -eq ${PUSH_TO_REMOTE}; then
         echo "INFO: Pushing for review…"
-        local topic_postfix=""
+        local topic_param=""
         if [ "${REVIEW_TOPIC}" ]; then
-            topic_postfix="/${REVIEW_TOPIC}"
+            topic_param="-o topic=${REVIEW_TOPIC}"
         fi
         local reference="drafts"
         if [ "${PUBLIC_REVIEW}" -eq 1 ]; then
             reference="for"
         fi
-        git push --quiet origin HEAD:refs/${reference}/${target_branch}${topic_postfix}
+        git push --quiet origin HEAD:refs/${reference}/${target_branch} ${topic_param}
         if test $? -ne 0; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
             exit 1
