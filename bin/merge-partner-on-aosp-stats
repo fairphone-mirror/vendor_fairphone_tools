@@ -2,7 +2,7 @@
 
 set -o nounset
 
-# Copyright 2018-2020 Fairphone B.V.
+# Copyright 2018-2021 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -29,31 +29,26 @@ countPrintStat() {
 }
 
 printHeading "Stats"
-countPrintStat "INFO: Currently pointing to the integration branch." \
-    "projects are on the integration branch"
-countPrintStat "INFO: Currently pointing to the staging branch." \
-    "projects are still on the staging branch"
-countPrintStat "INFO: Pointing to the CAF ref." \
-    "projects pointing to CAF"
-countPrintStat "AOSP. Still trying to merge…" \
-    "projects are not pointing to AOSP."
-countPrintStat "INFO: Currently pointing to the AOSP-Partner ref. (which is also the AOSP ref." \
-    "projects are already pointing to the target reference"
+countPrintStat "INFO: HEAD and AOSP-Partner reference point to the same commit. Nothing to do." \
+    "projects are already up-to-date"
 countPrintStat "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge commit." \
-    "projects could be fast-forwarded to the target reference"
-countPrintStat "WARNING: Continuing on top of local commits. Using REPO_RREV=" \
-    "projects seem to have local commits that are not merged on the remote."
+    "projects could be fast-forwarded to the target reference."
+countPrintStat "INFO: Continuing on top of local commits." \
+    "projects have local commits that are not merged on the remote."
 echo ""
 
-printHeading "Ignored and faulty Projects"
-countPrintStat "ERROR: Cannot find the latest AOSP ref. (" \
-    "projects are missing the AOSP reference tag."
-countPrintStat "does not exist on remote, ignoring project." \
-    "project where partner remote could not be found"
-countPrintStat "ERROR: Aborting as we are not on a known branch and ALLOW_LOCAL_COMMITS is not enabled." \
-    "projects pointing outside of integration, staging or CAF and ALLOW_LOCAL_COMMITS is not enabled."
-countPrintStat "WARNING: Shallow checkout, could not check if we merged the AOSP-Partner ref." \
-    "project with shallow checkouts where we can't check their state."
+printHeading "Ignored and faulty projects"
+countPrintStat "ERROR: Could not fetch the AOSP-Partner ref." \
+    "projects failed while fetching the target reference."
+countPrintStat "ERROR: ls-remote on origin failed." \
+    "projects failed at ls-remote on origin."
+countPrintStat "ERROR: Could not determine the remote revision of the target branch. Is this project
+ pointing to a branch?" \
+    "projects don't seem to point to a branch."
+countPrintStat "ERROR: Could not unshallow the target branch." \
+    "projects failed to unshallow."
+countPrintStat "ERROR: The AOSP-Partner ref does not exist on remote" \
+    "projects seems to be missing the partner remote reference."
 echo ""
 
 printHeading "Projects with merges"

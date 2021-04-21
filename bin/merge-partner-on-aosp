@@ -15,6 +15,8 @@
 # limitations under the License.
 #
 
+set -o nounset
+
 # Merge partner security branches or release tags on AOSP projects
 #
 # Use this script together with the repo tool in the root of the Android tree to
@@ -50,35 +52,23 @@
 #     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1' | \
 #     tee merge-partner-on-aosp-$(date +"%Y-%m-%d_%H-%M-%S").log
 #
+#
+# Make sure to run this tool on projects with histories related to the ones
+# you're merging (e.g., run it only on "aosp" repo groups, if the manifest is
+# set up accordingly).
 
-# There are only a limited amount of valid situations:
-# 1- The project is not pointing to AOSP, ignore it;
-# 2- The AOSP-Partner reference did not move from the AOSP reference;
-# 3- The AOSP-Partner reference is a direct child of the AOSP reference, the
-#    project can be fast-forwarded to it;
-# 4- The AOSP-Partner reference is *not* a direct child of the AOSP reference,
-#    the AOSP-Partner has to be merged in and the new commit submitted for
-#    review.
-
-# The latest AOSP reference we want to merge on top of
-# This must be a git tag.
-AOSP_REF=${AOSP_REF:-android-9.0.0_r55}
 # The latest AOSP-Partner reference we want to merge
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-pi-release}
 REF_IS_RELEASE_TAG=${REF_IS_RELEASE_TAG:-0}
 # Current Security Patch Level from the AOSP-Partner reference
 AOSP_PARTNER_SPL=${AOSP_PARTNER_SPL:-2020-05-05}
-if [ -z "${COMMIT_MESSAGE}" ]; then
+if [ -z "${COMMIT_MESSAGE:-}" ]; then
     if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
         COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_REF} release tag"
     else
         COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_SPL} SPL branch from AOSP-Partner"
     fi
 fi
-
-CAF_REF=${CAF_REF:-LA.UM.7.2.r2-04200-8x98.0}
-INTEGRATION_BRANCH=${INTEGRATION_BRANCH:-int/p/fp2}
-STAGING_BRANCH=${STAGING_BRANCH:-staging/p/fp2}
 
 PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
 REVIEW_TOPIC=${REVIEW_TOPIC:-}
@@ -197,108 +187,97 @@ merge needs to be pushed!" >&2
 }
 
 
-is_shallow=0
-
-# Make sure we have the AOSP reference locally.
-git fetch --no-tags --quiet origin refs/tags/${AOSP_REF}:refs/tags/${AOSP_REF}
-
-head_commit=$(git rev-parse HEAD)
-aosp_ref_commit=$(git rev-parse --quiet --verify "${AOSP_REF}^{commit}")
-integration_branch_commit=$(git rev-parse --quiet --verify "remotes/origin/${INTEGRATION_BRANCH}")
-staging_branch_commit=$(git rev-parse --quiet --verify "remotes/origin/${STAGING_BRANCH}")
-
-# Fail if the reference commit is not known.
-if test -z "${aosp_ref_commit}"; then
-    echo "ERROR: Cannot find the latest AOSP ref. (${AOSP_REF})." >&2
-    exit 1
-fi
-
-# Make sure we are on the integration or staging branch or on CAF
-current_known_branch=""
-if test "_${head_commit}" = "_${integration_branch_commit}"; then
-    echo "INFO: Currently pointing to the integration branch."
-    current_known_branch="${INTEGRATION_BRANCH}"
-elif test "_${head_commit}" = "_${staging_branch_commit}"; then
-    echo "INFO: Currently pointing to the staging branch."
-    current_known_branch="${STAGING_BRANCH}"
-elif test "_${head_commit}" = "_$(git rev-parse --quiet --verify "${CAF_REF}^{commit}")"; then
-    echo "INFO: Pointing to the CAF ref."
-    current_known_branch="${CAF_REF}"
+# Gather some information about remote and local refs and revisions
+if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
+    # Get the actual commit object, not the annotated tag
+    dereferenced_partner_ref="refs/tags/${AOSP_PARTNER_REF}^{}"
 else
-    echo "WARNING: HEAD is not pointing to the integration or staging branch, or CAF (${INTEGRATION_BRANCH}, ${STAGING_BRANCH}, ${CAF_REF})." >&2
+    # Nothing to dereference on branches
+    dereferenced_partner_ref="${AOSP_PARTNER_REF}"
 fi
-
-target_branch="${current_known_branch}"
-
-# We are not on a known branch. Probably there are local, unmerged commits.
-if test -z "${current_known_branch}"; then
-    if test "${ALLOW_LOCAL_COMMITS}" -eq 1; then
-        echo "WARNING: Continuing on top of local commits. Using REPO_RREV=${REPO_RREV} as target branch." >&2
-        # Drop the refs/heads/ prefix if it exists.
-        target_branch="${REPO_RREV#refs/heads/}"
-    else
-        echo "ERROR: Aborting as we are not on a known branch and ALLOW_LOCAL_COMMITS is not enabled." >&2
-        exit 1
-    fi
-fi
-
-# If the project is a prebuilt one, we might have a shallow checkout.
-if test "$(git rev-parse --is-shallow-repository)" = "true"; then
-    is_shallow=1
-    echo "INFO: Current checkout is shallow."
-fi
-
-# Check if we have the partner ref in the repository
-git ls-remote --exit-code origin ${AOSP_PARTNER_REF} > /dev/null 2>&1
+aosp_partner_ref_list=$(git ls-remote --exit-code origin ${dereferenced_partner_ref} 2>/dev/null)
 case $? in
     0)
-        if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
-            echo "INFO: Fetching AOSP-Partner tag from origin (${AOSP_PARTNER_REF})…"
-            _fetch_ref_spec="refs/tags/${AOSP_PARTNER_REF}"
-        else
-            echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin (${AOSP_PARTNER_REF})…"
-            _fetch_ref_spec="${AOSP_PARTNER_REF}"
-        fi
-        git fetch --no-tags --quiet origin ${_fetch_ref_spec}:${_fetch_ref_spec}
-        if test $? -ne 0; then
-            echo "ERROR: Could not fetch the AOSP-Partner ref." >&2
-            exit 1
-        fi
-        aosp_partner_ref_commit=$(git rev-list -n1 ${AOSP_PARTNER_REF} 2> /dev/null)
+        # Success
         ;;
     2)
-        echo "WARNING: The AOSP-Partner ref. ${AOSP_PARTNER_REF} does not exist on remote, ignoring project." >&2
-        exit 0
+        echo "ERROR: The AOSP-Partner ref does not exist on remote (${AOSP_PARTNER_REF})." >&2
+        exit 1
         ;;
     *)
-        echo "ERROR: Could not fetch the AOSP-Partner ref. ${AOSP_PARTNER_REF} from origin." >&2
+        echo "ERROR: ls-remote on origin failed." >&2
         exit 1
         ;;
 esac
+aosp_partner_ref_commit=$(echo "${aosp_partner_ref_list}" | awk '{ print $1 }')
+head_commit=$(git rev-parse HEAD)
 
-# Are we currently pointing to the AOSP reference?
-if test "_${head_commit}" = "_${aosp_ref_commit}"; then
-    # Is there something to update?
-    if test "_${aosp_ref_commit}" = "_${aosp_partner_ref_commit}"; then
-        echo "INFO: Currently pointing to the AOSP-Partner ref. (which is also the AOSP ref.)."
-    else
-        # Let's merge!
-        merge_aosp_partner_on_head "${head_commit}" "${target_branch}"
-    fi
+
+# Check if the current HEAD and the target reference already point to the same
+# commit. In that case, we can skip all further fetch and merge steps.
+if [ "_${head_commit}" = "_${aosp_partner_ref_commit}" ]; then
+    echo "INFO: HEAD and AOSP-Partner reference point to the same commit. Nothing to do."
     exit 0
-# Why are not pointing to the AOSP reference?
-elif test "_${head_commit}" = "_${aosp_partner_ref_commit}"; then
-    # 1- Because we could fast-forward to the AOSP-Partner reference
-    echo "INFO: Currently pointing to the AOSP-Partner ref."
-elif test 0 -eq ${is_shallow} \
-        -a "_${head_commit}" = "_$(git rev-list --quiet --merges -1 HEAD)" \
-        -a "_${aosp_ref_commit}" = "_$(git rev-parse --quiet --verify 'HEAD^1')" \
-        -a "_${aosp_partner_ref_commit}" = "_$(git rev-parse --quiet --verify 'HEAD^2')"; then
-    #2- Because we already merged the AOSP-Partner reference
-    echo "INFO: Already merged the AOSP-Partner ref. on the AOSP ref."
-elif test 1 -eq ${is_shallow}; then
-    echo "WARNING: Shallow checkout, could not check if we merged the AOSP-Partner ref." >&2
-else
-    echo "WARNING: We are on ${current_known_branch} which is not tracking AOSP. Still trying to merge…" >&2
-    merge_aosp_partner_on_head "${head_commit}" "${target_branch}"
 fi
+
+target_branch="${REPO_RREV}"
+# Drop the refs/heads/ prefix if it exists.
+target_branch="${REPO_RREV#refs/heads/}"
+target_branch_commit=$(git ls-remote origin "refs/heads/${target_branch}" 2>/dev/null); ls_remote_ret_val=$?
+target_branch_commit=$(echo "${target_branch_commit}" | awk '{ print $1 }')
+if [ "${ls_remote_ret_val}" -ne 0 ]; then
+    echo "ERROR: ls-remote on origin failed." >&2
+    exit 1
+fi
+if [ -z "${target_branch_commit}" ]; then
+    echo "ERROR: Could not determine the remote revision of the target branch. Is this project pointing to a branch?" >&2
+    exit 1
+fi
+if [ "${target_branch_commit}" != "${head_commit}" ]; then
+    if [ "${ALLOW_LOCAL_COMMITS}" -eq 1 ]; then
+        echo "INFO: Continuing on top of local commits."
+    else
+        echo "ERROR: Aborting as we are not on the target branch and ALLOW_LOCAL_COMMITS is not enabled." >&2
+        exit 1
+    fi
+fi
+
+is_shallow=0
+unshallow_param=""
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+    is_shallow=1
+    unshallow_param="--unshallow"
+fi
+
+# Make sure we have the target branch history locally
+# We need it, because merging and conflict resolution without the (shared)
+# histories would not work well.
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+    git fetch --no-tags --quiet --unshallow origin "${target_branch}"
+    if [ $? -ne 0 ]; then
+        echo "ERROR: Could not unshallow the target branch." >&2
+        exit 1
+    fi
+fi
+
+# Make sure we have the AOSP-Partner reference locally.
+if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
+    echo "INFO: Fetching AOSP-Partner tag from origin (${AOSP_PARTNER_REF})…"
+    _fetch_ref_spec="refs/tags/${AOSP_PARTNER_REF}"
+else
+    echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin (${AOSP_PARTNER_REF})…"
+    _fetch_ref_spec="${AOSP_PARTNER_REF}"
+fi
+# Need to check if again if it's shallow, since the code above might or might
+# not have unshallowed the ref here.
+unshallow_param=""
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+    unshallow_param="--unshallow"
+fi
+git fetch --no-tags --quiet ${unshallow_param} origin ${_fetch_ref_spec}:${_fetch_ref_spec}
+if [ $? -ne 0 ]; then
+    echo "ERROR: Could not fetch the AOSP-Partner ref." >&2
+    exit 1
+fi
+
+merge_aosp_partner_on_head "${head_commit}" "${target_branch}"
