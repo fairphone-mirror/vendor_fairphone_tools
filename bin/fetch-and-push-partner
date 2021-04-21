@@ -44,7 +44,23 @@ else
 fi
 
 url=${AOSP_PARTNER_BASE_URL}/${REPO_PROJECT}
-ls_remote=$(git ls-remote --exit-code ${url} ${_REF_SPEC} 2>/dev/null); ret_val=$?
+
+# Retry `git ls-remote` a few times in case it fails.
+try_ls_remote() {
+    local ls_remote
+    local ret_val
+    for _ in $(seq 3); do
+        ls_remote=$(git ls-remote --exit-code $@ 2>/dev/null); ret_val=$?
+        if [ "${ret_val}" -eq 0 ]; then
+            echo "${ls_remote}"
+            return 0
+        fi
+        sleep 5s
+    done
+    return "${ret_val}"
+}
+
+ls_remote="$(try_ls_remote ${url} ${_REF_SPEC})"; ret_val=$?
 case "${ret_val}" in
     0)  # Successfully checked on remote; continue below.
         ;;
@@ -63,7 +79,7 @@ case "${ret_val}" in
 esac
 
 partner_revision=$(echo "${ls_remote}" | awk '{print $1}')
-ls_remote=$(git ls-remote --exit-code origin ${_REF_SPEC} 2>/dev/null); ret_val=$?
+ls_remote=$(try_ls_remote origin ${_REF_SPEC}); ret_val=$?
 # If we have the reference already and it's the same as in upstream, skip fetch/push.
 if [ "${ret_val}" -eq 0 ]; then
     internal_revision=$(echo "${ls_remote}" | awk '{print $1}')
