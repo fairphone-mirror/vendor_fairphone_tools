@@ -38,6 +38,7 @@ PROJECT_FOR_INTERNAL_ONLY = [
     "vendor/orange",
     "vendor/orange/appsorange",
     "fp2/vendor/google-gms-7.1-201803",
+    "platform/vendor/partner_modules",
     "platform/vendor/widevine",
 ]
 
