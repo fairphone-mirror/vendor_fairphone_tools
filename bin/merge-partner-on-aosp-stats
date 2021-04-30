@@ -20,11 +20,11 @@ set -o nounset
 LOGFILE=$1
 
 printHeading() {
-    echo "h3. $1"
+    echo "### $1"
 }
 
 countPrintStat() {
-    echo -n "* *$(grep "$1" "${LOGFILE}" | wc -l)*"
+    echo -n "* **$(grep "$1" "${LOGFILE}" | wc -l)**"
     echo " $2"
 }
 
