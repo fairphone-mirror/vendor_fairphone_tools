@@ -34,6 +34,7 @@ set -o nounset
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-pi-release}
 AOSP_PARTNER_BASE_URL=${AOSP_PARTNER_BASE_URL:-https://partner-android.googlesource.com}
 REF_IS_TAG=${REF_IS_TAG:-0}
+PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
 
 if [ "${REF_IS_TAG}" -eq 1 ]; then
     _REF_SPEC="refs/tags/${AOSP_PARTNER_REF}"
@@ -94,9 +95,13 @@ if test $? -ne 0; then
     echo "ERROR: Could not fetch ${_REF_SPEC} from remote AOSP-Partner." >&2
     exit 1
 fi
-echo "INFO: Pushing AOSP-Partner ref to origin…"
-git push origin "${_PUSH_REF_SPEC}"
-if test $? -ne 0; then
-    echo "ERROR: Could not push ${_REF_SPEC} to origin." >&2
-    exit 1
+if [ "${PUSH_TO_REMOTE}" -eq 1 ]; then
+    echo "INFO: Pushing AOSP-Partner ref to origin…"
+    git push origin "${_PUSH_REF_SPEC}"
+    if [ "$?" -ne 0 ]; then
+        echo "ERROR: Could not push ${_REF_SPEC} to origin." >&2
+        exit 1
+    fi
+else
+    echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
 fi
