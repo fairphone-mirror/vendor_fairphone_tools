@@ -309,12 +309,18 @@ fetch_remote_ref()
 {
     local from_ref=$1
     local to_ref=$2
-
-    local result=0
-    _remote_ref_exists "${from_ref}" || result=$?
-
-    if [ $result -eq 0 ] ; then
+    # Try fetching first. In case of failures, use `git ls-remote` to check for
+    # details. Don't always call it; otherwise upstream will block connections
+    # because of too many requests.
+    (
+        # _git_fetch exits in case of errors, so run it in a sub shell.
         _git_fetch "${from_ref}:${to_ref}"
+    )
+
+    local result=$?
+    if [ "${result}" -ne 0 ]; then
+        # Try getting some details on what went wrong:
+        _remote_ref_exists "${from_ref}" || true
     fi
 }
 
