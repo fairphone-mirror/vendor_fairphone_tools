@@ -34,7 +34,7 @@ export SHELL_LIBS="$(dirname $(readlink -f $0))/../shell-libs"
 TARGET_GERRIT_NAME="fairphone"
 TARGET_GERRIT_URL="review.fairphone.software"
 TARGET_GERRIT_PORT="29418"
-TARGET_GERRIT_PARENT_PROJECT="Marshmallow"
+TARGET_GERRIT_PARENT_PROJECT="Acl/Android"
 
 _usage() {
     cat <<heredoc
