@@ -565,14 +565,19 @@ if [ -n "${REMOTE_BRANCH}" ] && [ -n "${TARGET_BRANCH}" ] ; then
     _import_remote_branch "${REMOTE_BRANCH}" "${TARGET_BRANCH}"
 fi
 
+if [ "${PUSH_CURRENT_REMOTE_REVISIONS}" = true ]; then
+    _push_current_remote_revisions
+fi
+
+# Always import tags after importing branches. Gerrit defines permissions on
+# branches (refs/heads/*). Therefore, first get Gerrit to know the new source
+# history, then create tags on it. Otherwise tag pushing will fail for non-admin
+# users.
+
 if [ -n "${NEW_TAG}" ] ; then
     _import_new_tag "${NEW_TAG}"
 fi
 
 if [ -n "${REMOTE_TAG}" ] ; then
     _import_remote_tag "${REMOTE_TAG}"
-fi
-
-if [ "${PUSH_CURRENT_REMOTE_REVISIONS}" = true ]; then
-    _push_current_remote_revisions
 fi
