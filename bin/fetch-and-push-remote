@@ -94,6 +94,11 @@ Options:
                                   will run commands on all projects allowed by
                                   MANIFEST_GROUPS.
                                   E.g. -p "cts dalvik"
+--exclude-projects EXCLUDE_PROJECTS
+                                : Skip projects matching a regex or wildcard
+                                  expression. These projects will still be
+                                  synchronized via "repo sync", but not created
+                                  on or pushed to the target Gerrit.
 -cp, --create-projects          : Create missing projects on the target Gerrit.
                                   By default, the script assumes that all
                                   relevant projects exist already.
@@ -465,6 +470,14 @@ while [ $# -gt 0 ]; do
             REPO_PROJECTS="$2"
             shift 2
             ;;
+        --exclude-projects)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            EXCLUDE_PROJECTS="$2"
+            shift 2
+            ;;
         -cp|--create-projects)
             export CREATE_PROJECTS=true
             shift 1
@@ -546,6 +559,9 @@ if [ -n "${MANIFEST_GROUPS}" ]; then
 fi
 if [ -n "${REPO_NUM_JOBS:-}" ]; then
     repo_forall="${repo_forall} --jobs ${REPO_NUM_JOBS}"
+fi
+if [ -n "${EXCLUDE_PROJECTS:-}" ]; then
+    repo_forall="${repo_forall} --inverse-regex ${EXCLUDE_PROJECTS}"
 fi
 
 # Initialize Android tree
