@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Copyright 2018-2021 Fairphone B.V.
 #
@@ -27,7 +27,8 @@
 
 set -e
 
-export SHELL_LIBS="$(dirname $(readlink -f $0))/../shell-libs"
+SHELL_LIBS="$(dirname "$(readlink -f "$0")")/../shell-libs"
+export SHELL_LIBS
 . "${SHELL_LIBS}/utils.sh"
 
 
@@ -142,7 +143,9 @@ heredoc
 # Perform a repo init and sync on a specified remote manifest
 #
 # Globals:
-#   REPO_PROJECTS
+#   REPO_URL
+#   REPO_DEPTH
+#   REPO_NUM_JOBS
 # Arguments:
 #   manifest_url Remote manifest URL. If empty, the current one in local repo
 #               tree will be used.
@@ -154,55 +157,47 @@ heredoc
 _init_projects()
 {
     local manifest_url="${1:-}"
-    local manifest_url_param=""
     if [ -n "${manifest_url}" ]; then
-        manifest_url_param="-u ${manifest_url}"
+        manifest_url_params=(-u "${manifest_url}")
     fi
     local manifest_branch="${2:-}"
-    local manifest_branch_param=""
     if [ -n "${manifest_branch}" ]; then
-        manifest_branch_param="-b ${manifest_branch}"
+        manifest_branch_params=(-b "${manifest_branch}")
     fi
-    local manifest="$3"
-    local manifest_param=""
+    local manifest="${3:-}"
     if [ -n "${manifest}" ]; then
-        manifest_param="--manifest-name ${manifest}"
+        manifest_params=(--manifest-name "${manifest}")
     fi
     local groups="${4:-}"
     if [ -n "${groups}" ]; then
-        manifest_groups_param="--groups=${groups}"
+        manifest_groups_params=("--groups=${groups}")
     fi
-    local repo_url_param=""
-    if [ -n "${REPO_URL}" ]; then
-        repo_url_param="--repo-url ${REPO_URL} --no-repo-verify"
+    if [ -n "${REPO_URL:-}" ]; then
+        repo_url_params=(--repo-url "${REPO_URL}" --no-repo-verify)
     fi
-    local depth_param=""
-    if [ -n "${REPO_DEPTH}" ]; then
-        depth_param="--depth ${REPO_DEPTH}"
+    if [ -n "${REPO_DEPTH:-}" ]; then
+        depth_params=(--depth "${REPO_DEPTH}")
     fi
-    local jobs_param=""
     if [ -n "${REPO_NUM_JOBS:-}" ]; then
-        jobs_param="--jobs ${REPO_NUM_JOBS}"
+        jobs_params=(--jobs "${REPO_NUM_JOBS}")
     fi
 
     log_bold "Repo init:"
     repo init \
-        ${manifest_branch_param} \
-        ${manifest_url_param} \
-        ${manifest_param} \
-        ${manifest_groups_param} \
-        ${repo_url_param} \
-        ${depth_param}
+        "${manifest_url_params[@]}" \
+        "${manifest_branch_params[@]}" \
+        "${manifest_params[@]}" \
+        "${manifest_groups_params[@]}" \
+        "${repo_url_params[@]}" \
+        "${depth_params[@]}"
 
     log_bold "Repo sync:"
-    repo sync ${jobs_param} --current-branch --detach --no-tags ${REPO_PROJECTS}
+    repo sync "${jobs_params[@]}" --current-branch --detach --no-tags "${REPO_PROJECTS[@]}"
 }
 
 # Add target remote and create new remote projects if needed.
 #
 # Globals:
-#   REPO_FORALL_FUNCTIONS
-#   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
 #   TARGET_GERRIT_PORT
 #   TARGET_GERRIT_URL
@@ -221,12 +216,7 @@ _prepare_projects()
         create_projects_cmd=""
     fi
 
-    ${repo_forall} ${REPO_PROJECTS} --command \
-        '. $1; \
-        add_git_remote; \
-        $2' \
-        "${REPO_FORALL_FUNCTIONS}" \
-        "${create_projects_cmd}"
+    repo_forall "add_git_remote; ${create_projects_cmd}"
 }
 
 
@@ -234,7 +224,6 @@ _prepare_projects()
 #
 # Globals:
 #   PUSH_SKIP_VALIDATION
-#   REPO_FORALL_FUNCTIONS
 #   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
 # Arguments:
@@ -248,14 +237,12 @@ _import_new_branch()
     log_bold "BRANCH: Create and push ${new_branch}:"
 
     # Create the branch
-    repo start "${new_branch}" ${REPO_PROJECTS:-"--all"}
+    repo start "${new_branch}" "${REPO_PROJECTS:-"--all"}"
 
     # Push branch to the project in the target gerrit.
-    ${repo_forall} ${REPO_PROJECTS} --command \
-        '. $1; \
-        remove_shallow_clone; \
-        push_branch_to_gerrit $2 $2' \
-        "${REPO_FORALL_FUNCTIONS}" "${new_branch}"
+    repo_forall \
+        "remove_shallow_clone;" \
+        "push_branch_to_gerrit \"${new_branch}\" \"${new_branch}\""
 }
 
 
@@ -263,8 +250,6 @@ _import_new_branch()
 #
 # Globals:
 #   PUSH_SKIP_VALIDATION
-#   REPO_FORALL_FUNCTIONS
-#   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
 # Arguments:
 #   remote_branch    Name of the remote branch to fetch.
@@ -279,11 +264,9 @@ _import_remote_branch()
     log_bold "BRANCH: Fetch ${remote_branch} and push ${target_branch}:"
 
     # Fetch remote branch and push to the target gerrit.
-    ${repo_forall} $REPO_PROJECTS --command \
-        '. $1; \
-        fetch_remote_branch $2; \
-        push_branch_to_gerrit $2 $3' \
-        "${REPO_FORALL_FUNCTIONS}" "${remote_branch}" "${target_branch}"
+    repo_forall \
+        "fetch_remote_branch \"${remote_branch}\";" \
+        "push_branch_to_gerrit \"${remote_branch}\" \"${target_branch}\""
 }
 
 
@@ -291,8 +274,6 @@ _import_remote_branch()
 #
 # Globals:
 #   PUSH_SKIP_VALIDATION
-#   REPO_FORALL_FUNCTIONS
-#   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
 # Arguments:
 #   new_tag    Name of the tag to create and push
@@ -304,12 +285,10 @@ _import_new_tag()
 
     log_bold "TAG: Create and push ${new_tag}:"
 
-    ${repo_forall} ${REPO_PROJECTS} --command \
-        '. $1; \
-        git tag $2; \
-        remove_shallow_clone; \
-        push_tag_to_gerrit $2;' \
-        "${REPO_FORALL_FUNCTIONS}" "${new_tag}"
+    repo_forall \
+        "git tag \"${new_tag}\";" \
+        "remove_shallow_clone;" \
+        "push_tag_to_gerrit \"${new_tag}\""
 }
 
 
@@ -317,8 +296,6 @@ _import_new_tag()
 #
 # Globals:
 #   PUSH_SKIP_VALIDATION
-#   REPO_FORALL_FUNCTIONS
-#   REPO_PROJECTS
 # Arguments:
 #   remote_tag - Name of the remote tag to fetch and push
 # Returns:
@@ -329,11 +306,9 @@ _import_remote_tag()
 
     log_bold "TAG: Fetch and push ${remote_tag}:"
 
-    ${repo_forall} ${REPO_PROJECTS} --command \
-        '. $1; \
-        fetch_remote_tag $2; \
-        push_tag_to_gerrit $2' \
-        "${REPO_FORALL_FUNCTIONS}" "${remote_tag}"
+    repo_forall \
+        "fetch_remote_tag \"${remote_tag}\";" \
+        "push_tag_to_gerrit \"${remote_tag}\""
 }
 
 
@@ -341,8 +316,6 @@ _import_remote_tag()
 #
 # Globals:
 #   PUSH_SKIP_VALIDATION
-#   REPO_FORALL_FUNCTIONS
-#   REPO_PROJECTS
 #   TARGET_GERRIT_NAME
 # Arguments:
 #   None
@@ -352,11 +325,9 @@ _push_current_remote_revisions()
 {
     log_bold "REVISIONS: Pushing current remote revisions:"
 
-    ${repo_forall} ${REPO_PROJECTS} --command \
-        '. $1; \
-        remove_shallow_clone; \
-        push_current_remote_revision' \
-        "${REPO_FORALL_FUNCTIONS}"
+    repo_forall \
+        "remove_shallow_clone;" \
+        "push_current_remote_revision"
 }
 
 while [ $# -gt 0 ]; do
@@ -467,7 +438,7 @@ while [ $# -gt 0 ]; do
                 _usage >&2
                 exit 1
             fi
-            REPO_PROJECTS="$2"
+            REPO_PROJECTS=("$2")
             shift 2
             ;;
         --exclude-projects)
@@ -545,24 +516,39 @@ export TARGET_GERRIT_URL
 export TARGET_GERRIT_PORT
 export TARGET_GERRIT_PARENT_PROJECT
 
-REPO_FORALL_FUNCTIONS="${SHELL_LIBS}/repo-forall-functions.sh"
-if [ ! -f "${REPO_FORALL_FUNCTIONS}" ] ; then
+# Variables required for `repo_forall` wrapper function:
+repo_forall_functions="${SHELL_LIBS}/repo-forall-functions.sh"
+if [ ! -f "${repo_forall_functions}" ] ; then
     log_e "Unable to find repo-forall-functions.sh" || _usage >&2
     exit 1
 fi
-
-# repo_forall needs to be a variable the way it's used right now. Also, it needs
-# to be defined after argument parsing.
-repo_forall='repo --no-pager forall --abort-on-errors --verbose'
+repo_forall_args=(--abort-on-errors --verbose "${REPO_PROJECTS[@]}")
 if [ -n "${MANIFEST_GROUPS}" ]; then
-    repo_forall="${repo_forall} --groups=${MANIFEST_GROUPS}"
+    repo_forall_args+=("--groups=${MANIFEST_GROUPS}")
 fi
 if [ -n "${REPO_NUM_JOBS:-}" ]; then
-    repo_forall="${repo_forall} --jobs ${REPO_NUM_JOBS}"
+    repo_forall_args+=(--jobs "${REPO_NUM_JOBS}")
 fi
 if [ -n "${EXCLUDE_PROJECTS:-}" ]; then
-    repo_forall="${repo_forall} --inverse-regex ${EXCLUDE_PROJECTS}"
+    repo_forall_args+=(--inverse-regex "${EXCLUDE_PROJECTS}")
 fi
+
+# Run shell commands in pre-configured `repo forall` context
+#
+# Always use this wrapper to execute shell commands through `repo forall -c`.
+# Commands will have access to code defined in repo-forall-functions.sh. Also,
+# project selection, logging, job count etc is configured here.
+#
+# Globals:
+#   None
+# Arguments:
+#   Arbitrary list of shell commands to execute per project.
+# Returns:
+#   None
+repo_forall() {
+    repo --no-pager forall "${repo_forall_args[@]}" --command bash -c \
+        "source \"${repo_forall_functions}\"; $*"
+}
 
 # Initialize Android tree
 if [ -z "${SKIP_INIT}" ] ; then

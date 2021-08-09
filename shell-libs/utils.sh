@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Copyright 2018-2021 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -27,7 +28,6 @@ color_error='\033[31m'
 color_warning='\033[33m'
 color_bold='\033[1m'
 color_reset='\033[0m'
-color_success='\033[32m'
 
 
 log_e()
@@ -59,8 +59,9 @@ log_v()
 
 log_bold()
 {
-    echo "\n${color_bold}$*${color_reset}"
+    printf "\n${color_bold}%s${color_reset}" "$*"
 }
 
-
-[ -n "${DEBUG}" ] && set -x || true
+if [ -n "${DEBUG:-}" ]; then
+    set -x
+fi

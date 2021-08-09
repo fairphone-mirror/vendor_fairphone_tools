@@ -1,4 +1,5 @@
-# Copyright 2018-2020 Fairphone B.V.
+# shellcheck shell=bash
+# Copyright 2018-2021 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -48,7 +49,7 @@
 set -e
 
 # Includes:
-. ${SHELL_LIBS}/utils.sh
+. "${SHELL_LIBS}/utils.sh"
 
 
 # Environment variables:
@@ -76,7 +77,7 @@ _remote_ref_exists()
     local ref="$1"
 
     local result=0
-    git ls-remote --exit-code ${REPO_REMOTE} ${ref} > /dev/null 2>&1 \
+    git ls-remote --exit-code "${REPO_REMOTE}" "${ref}" > /dev/null 2>&1 \
         || result=$?
 
     case $result in
@@ -110,7 +111,7 @@ _local_ref_exists()
     local ref="$1"
 
     local result=0
-    git show-ref --quiet --verify ${ref} || result=$?
+    git show-ref --quiet --verify "${ref}" || result=$?
 
     return "${result}"
 }
@@ -131,17 +132,19 @@ _local_ref_exists()
 _git_fetch()
 {
     local ref_spec="$1"
+    local args=()
 
     # Update shallow copies if needed
-    local unshallow=
     if [ -f .git/shallow ] ; then
         log_i "Removing shallow clone for ${REPO_PROJECT}"
-        unshallow="--unshallow"
+        args+=(--unshallow)
+    fi
+    if [ -n "${VERBOSE}" ]; then
+        args+=("${VERBOSE}")
     fi
 
     local result=0
-    git fetch --no-tags ${unshallow} ${VERBOSE} "${REPO_REMOTE}" \
-        "${ref_spec}" || result=$?
+    git fetch --no-tags "${args[@]}" "${REPO_REMOTE}" "${ref_spec}" || result=$?
 
     case $result in
         0)
@@ -167,13 +170,16 @@ _git_push()
 {
     local ref_spec="$1"
 
-    local param_skip_validation=""
-    if [ "${PUSH_SKIP_VALIDATION}" = true ]; then
-        param_skip_validation="-o skip-validation"
+    local args=()
+    if [ -n "${DRY_RUN}" ]; then
+        args+=("${DRY_RUN}")
+    fi
+    if [ "${PUSH_SKIP_VALIDATION:-}" = true ]; then
+        args+=(-o skip-validation)
     fi
 
     local result=0
-    git push ${DRY_RUN} ${param_skip_validation} "${TARGET_GERRIT_NAME}" "${ref_spec}" || result=$?
+    git push "${args[@]}" "${TARGET_GERRIT_NAME}" "${ref_spec}" || result=$?
 
     case $result in
         0)
@@ -202,44 +208,18 @@ ${TARGET_GERRIT_NAME}."
 _ssh_gerrit()
 {
     local result=0
-    ssh -p "${TARGET_GERRIT_PORT}" "${TARGET_GERRIT_URL}" gerrit $@ \
+    ssh -p "${TARGET_GERRIT_PORT}" "${TARGET_GERRIT_URL}" gerrit "$@" \
         || result=$?
 
     case $result in
         0)
             ;;
         *)
-            log_e "[$result]: Error running 'ssh gerrit $@'"
+            log_e "[$result]: Error running 'ssh gerrit $*'"
             ;;
     esac
 
     return "${result}"
-}
-
-
-# Grep all git logs for patterns.
-#
-# Globals:
-#   REPO_PROJECT
-#   REPO_REMOTE
-# Arguments:
-#   List of space separated patterns to grep
-# Returns:
-#   None
-git_grep () {
-    local greps=
-
-    for pattern in $@ ; do
-        greps="${greps} --grep ${pattern}"
-    done
-
-    local oneline="--oneline"
-    if [ -n "${VERBOSE}" ] ; then
-        oneline=
-    fi
-
-    log_bold "[${REPO_REMOTE}] ${REPO_PROJECT}:"
-    git --no-pager log ${oneline} --all ${greps}
 }
 
 
@@ -277,7 +257,9 @@ add_git_remote()
 add_project_to_gerrit()
 {
     # Does project exist on remote?
-    [ -n "$(_ssh_gerrit ls-projects -r ^${REPO_PROJECT}$)" ] && return
+    if [ -n "$(_ssh_gerrit ls-projects -r "^${REPO_PROJECT}$")" ]; then
+        return
+    fi
 
     if [ -z "${DRY_RUN}" ] ; then
         local result=0
@@ -456,4 +438,6 @@ push_current_remote_revision()
     _git_push "${REPO_LREV}:${REPO_RREV}"
 }
 
-[ -n "${DEBUG}" ] && set -x || true
+if [ -n "${DEBUG:-}" ]; then
+    set -x
+fi
