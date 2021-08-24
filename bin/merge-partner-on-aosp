@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Copyright 2018-2021 Fairphone B.V.
 #
@@ -86,20 +86,19 @@ fast_forward_to_aosp_partner() {
     local on_branch
     on_branch="$2"
     echo "INFO: Fast-forwarding to the AOSP-Partner ref.…"
-    git merge --quiet --ff HEAD ${AOSP_PARTNER_REF}
-    if test $? -ne 0; then
+    if ! git merge --quiet --ff HEAD "${AOSP_PARTNER_REF}"; then
         echo "ERROR: Could not fast-forward to the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
         exit 1
     fi
     # Check for last part: Is there a branch to push to?
-    if test ${on_branch} = false; then
-        echo "ERROR: Fast-forward was successful but we are not on a branch. Investigate this manually!" >&2
+    if [ "${on_branch}" = false ]; then
+        echo "ERROR: Fast-forward was successful but we are not on a branch. Investigate this \
+manually!" >&2
         exit 1
     fi
-    if test 1 -eq ${PUSH_TO_REMOTE}; then
+    if [ 1 -eq "${PUSH_TO_REMOTE}" ]; then
         echo "INFO: Updating the remote…"
-        git push --quiet origin HEAD:${target_branch}
-        if test $? -ne 0; then
+        if ! git push --quiet origin HEAD:"${target_branch}"; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
             exit 1
         fi
@@ -116,47 +115,48 @@ fast_forward_to_aosp_partner() {
 # merge/fast-forward is done anyways and the repo is left as it is afterwards.
 merge_aosp_partner_on_head() {
     local head_commit
-    head_commit="$1"
+    head_commit="${1:-}"
     local target_branch
-    target_branch="$2"
-    if [ -z "${head_commit}" -o -z "${target_branch}" ]; then
+    target_branch="${2:-}"
+    if [ -z "${head_commit}" ] || [ -z "${target_branch}" ]; then
         echo "USAGE ERROR: merge_aosp_partner_on_head <head_commit> <target_branch>" >&2
         exit 1
     fi
     can_fast_forward=true
     on_branch=true
-    git merge-base --is-ancestor HEAD ${AOSP_PARTNER_REF} || can_fast_forward=false
-    git show-ref --verify refs/remotes/origin/${target_branch} 1>/dev/null || on_branch=false
+    git merge-base --is-ancestor HEAD "${AOSP_PARTNER_REF}" || can_fast_forward=false
+    git show-ref --verify "refs/remotes/origin/${target_branch}" 1>/dev/null || on_branch=false
 
     # If enabled, check if we can fast-forward.
-    if test 1 -eq ${ALLOW_FAST_FORWARD} -a ${can_fast_forward} = true; then
-        fast_forward_to_aosp_partner ${head_commit} ${on_branch}
+    if [ 1 -eq "${ALLOW_FAST_FORWARD}" ] && [ "${can_fast_forward}" = true ]; then
+        fast_forward_to_aosp_partner "${head_commit}" "${on_branch}"
         return 0
     fi
 
     # Fast-forward is not enabled or is not possible. So try to merge!
     echo "INFO: Merging the latest AOSP-Partner ref. (${AOSP_PARTNER_REF})…"
-    if test ${can_fast_forward} = true; then
-        echo "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge commit."
+    if [ ${can_fast_forward} = true ]; then
+        echo "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge \
+commit."
     fi
     old_head=$(git rev-parse HEAD)
     merge_result=0
-    git merge --quiet -m "${COMMIT_MESSAGE}" --log --no-ff ${AOSP_PARTNER_REF} || merge_result=$?
+    git merge --quiet -m "${COMMIT_MESSAGE}" --log --no-ff "${AOSP_PARTNER_REF}" || merge_result=$?
     new_head=$(git rev-parse HEAD)
-    if test 0 -ne ${merge_result}; then
+    if [ 0 -ne ${merge_result} ]; then
         echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
         exit 1
     fi
-    if test "_${old_head}" = "_${new_head}"; then
+    if [ "_${old_head}" = "_${new_head}" ]; then
         echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
         return 0
     fi
     echo "INFO: Successfully merged the AOSP-Partner ref." >&2
     # Amend the commit message to get the Change-Id line
     gitdir=$(git rev-parse --git-dir)
-    scp -p -P 29418 review.fairphone.software:hooks/commit-msg ${gitdir}/hooks/
+    scp -p -P 29418 review.fairphone.software:hooks/commit-msg "${gitdir}/hooks/"
     git commit --quiet --amend --no-edit
-    if test ${on_branch} = false; then
+    if [ "${on_branch}" = false ]; then
         if git diff HEAD^1..HEAD --exit-code >/dev/null; then
             echo "WARNING: Merge was successful but we are not on a branch! \
 However, the merge is empty so can be ignored." >&2
@@ -166,7 +166,7 @@ merge needs to be pushed!" >&2
         fi
         exit 1
     fi
-    if test 1 -eq ${PUSH_TO_REMOTE}; then
+    if [ 1 -eq "${PUSH_TO_REMOTE}" ]; then
         echo "INFO: Pushing for review…"
         local topic_param=""
         if [ "${REVIEW_TOPIC}" ]; then
@@ -176,8 +176,10 @@ merge needs to be pushed!" >&2
         if [ "${WIP_CHANGES}" -eq 1 ]; then
             wip_option="%wip"
         fi
-        git push --quiet origin HEAD:refs/for/${target_branch}${wip_option} ${topic_param}
-        if test $? -ne 0; then
+        local ret_val=0
+        git push --quiet origin "HEAD:refs/for/${target_branch}${wip_option}" "${topic_param}" \
+            || ret_val=$?
+        if [ "${ret_val}" -ne 0 ]; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
             exit 1
         fi
@@ -195,7 +197,7 @@ else
     # Nothing to dereference on branches
     dereferenced_partner_ref="${AOSP_PARTNER_REF}"
 fi
-aosp_partner_ref_list=$(git ls-remote --exit-code origin ${dereferenced_partner_ref} 2>/dev/null)
+aosp_partner_ref_list=$(git ls-remote --exit-code origin "${dereferenced_partner_ref}" 2>/dev/null)
 case $? in
     0)
         # Success
@@ -223,38 +225,34 @@ fi
 target_branch="${REPO_RREV}"
 # Drop the refs/heads/ prefix if it exists.
 target_branch="${REPO_RREV#refs/heads/}"
-target_branch_commit=$(git ls-remote origin "refs/heads/${target_branch}" 2>/dev/null); ls_remote_ret_val=$?
+ls_remote_ret_val=0
+target_branch_commit=$(git ls-remote origin "refs/heads/${target_branch}" 2>/dev/null) \
+    || ls_remote_ret_val=$?
 target_branch_commit=$(echo "${target_branch_commit}" | awk '{ print $1 }')
 if [ "${ls_remote_ret_val}" -ne 0 ]; then
     echo "ERROR: ls-remote on origin failed." >&2
     exit 1
 fi
 if [ -z "${target_branch_commit}" ]; then
-    echo "ERROR: Could not determine the remote revision of the target branch. Is this project pointing to a branch?" >&2
+    echo "ERROR: Could not determine the remote revision of the target branch. Is this project " \
+"pointing to a branch?" >&2
     exit 1
 fi
 if [ "${target_branch_commit}" != "${head_commit}" ]; then
     if [ "${ALLOW_LOCAL_COMMITS}" -eq 1 ]; then
         echo "INFO: Continuing on top of local commits."
     else
-        echo "ERROR: Aborting as we are not on the target branch and ALLOW_LOCAL_COMMITS is not enabled." >&2
+        echo "ERROR: Aborting as we are not on the target branch and ALLOW_LOCAL_COMMITS is not " \
+"enabled." >&2
         exit 1
     fi
-fi
-
-is_shallow=0
-unshallow_param=""
-if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-    is_shallow=1
-    unshallow_param="--unshallow"
 fi
 
 # Make sure we have the target branch history locally
 # We need it, because merging and conflict resolution without the (shared)
 # histories would not work well.
 if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-    git fetch --no-tags --quiet --unshallow origin "${target_branch}"
-    if [ $? -ne 0 ]; then
+    if ! git fetch --no-tags --quiet --unshallow origin "${target_branch}"; then
         echo "ERROR: Could not unshallow the target branch." >&2
         exit 1
     fi
@@ -265,17 +263,20 @@ if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
     echo "INFO: Fetching AOSP-Partner tag from origin (${AOSP_PARTNER_REF})…"
     _fetch_ref_spec="refs/tags/${AOSP_PARTNER_REF}"
 else
-    echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin (${AOSP_PARTNER_REF})…"
+    echo "INFO: Creating local branch for AOSP-Partner ref. fetched from origin " \
+"(${AOSP_PARTNER_REF})…"
     _fetch_ref_spec="${AOSP_PARTNER_REF}"
 fi
 # Need to check if again if it's shallow, since the code above might or might
 # not have unshallowed the ref here.
-unshallow_param=""
+unshallow_param=()
 if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-    unshallow_param="--unshallow"
+    unshallow_param=("--unshallow")
 fi
-git fetch --no-tags --quiet ${unshallow_param} origin ${_fetch_ref_spec}:${_fetch_ref_spec}
-if [ $? -ne 0 ]; then
+ret_val=0
+git fetch --no-tags --quiet "${unshallow_param[@]}" origin "${_fetch_ref_spec}:${_fetch_ref_spec}" \
+    || ret_val=$?
+if [ "${ret_val}" -ne 0 ]; then
     echo "ERROR: Could not fetch the AOSP-Partner ref." >&2
     exit 1
 fi
