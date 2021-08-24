@@ -16,6 +16,7 @@
 #
 
 set -o nounset
+set -o errexit
 
 # Merge partner security branches or release tags on AOSP projects
 #
