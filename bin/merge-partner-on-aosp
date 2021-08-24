@@ -109,6 +109,41 @@ manually!" >&2
     return 0
 }
 
+# Check for "Text file busy" failure during `git commit`
+#
+# Sometimes `git merge` (or `git commit`) in repo fails apparently with a timing
+# issue:
+#   > fatal: cannot exec '.git/hooks/commit-msg': Text file busy
+#   > Not committing merge; use 'git commit' to complete the merge.
+#
+# Detect such cases based on the merge/commit command output, because the exit
+# codes don't reveal anything about it.
+_check_parallel_commit_failed_and_retry() {
+    local output="$1"
+    local failure_msg="fatal: cannot exec '.git/hooks/commit-msg': Text file busy"
+    local num_tries=5
+    for _ in $(seq "${num_tries}"); do
+        if ! echo "${output}" | grep -qFe "${failure_msg}"; then
+            # If getting here but but failure message doesn't match, something
+            # else went wrong during the merge. A merge conflict for example.
+            return 1
+        fi
+        echo "WARNING: Commit failed due to 'Text file busy'. Retrying..."
+        local ret_val=0
+        output=$(git commit --quiet --no-edit 2>&1) || ret_val=$?
+        # Propagate error output, in case there is any.
+        echo "${output}" >&2
+        if [ "${ret_val}" -eq 0 ]; then
+            # All good then, commit succeeded.
+            echo "INFO: Resolved 'Text file busy' issue with additional 'git commit' attempt."
+            return 0
+        fi
+        sleep 0.5s
+    done
+    echo "ERROR: 'Text file busy' error persists after ${num_tries} commit attempts." >&2
+    return 1
+}
+
 # Merge or fast-forward the AOSP-Partner reference on HEAD.
 # Fast-forward is only done if allowed. It would be pushed directly to the
 # origin. Merges are pushed for review. If we are not actually on a branch, the
@@ -141,12 +176,20 @@ commit."
     fi
     old_head=$(git rev-parse HEAD)
     merge_result=0
-    git merge --quiet -m "${COMMIT_MESSAGE}" --log --no-ff "${AOSP_PARTNER_REF}" || merge_result=$?
-    new_head=$(git rev-parse HEAD)
+    local merge_output
+    merge_output=$(git merge \
+        --quiet -m "${COMMIT_MESSAGE}" --log --no-ff "${AOSP_PARTNER_REF}" 2>&1) \
+        || merge_result=$?
+    echo "${merge_output}" >&2
+    if [ 0 -ne ${merge_result} ]; then
+        merge_result=0
+        _check_parallel_commit_failed_and_retry "${merge_output}" || merge_result=$?
+    fi
     if [ 0 -ne ${merge_result} ]; then
         echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
         exit 1
     fi
+    new_head=$(git rev-parse HEAD)
     if [ "_${old_head}" = "_${new_head}" ]; then
         echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
         return 0
