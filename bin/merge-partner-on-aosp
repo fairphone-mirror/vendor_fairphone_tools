@@ -133,7 +133,9 @@ _check_parallel_commit_failed_and_retry() {
         local ret_val=0
         output=$(git commit --quiet --no-edit 2>&1) || ret_val=$?
         # Propagate error output, in case there is any.
-        echo "${output}" >&2
+        if [ -n "${output}" ]; then
+            echo "${output}" >&2
+        fi
         if [ "${ret_val}" -eq 0 ]; then
             # All good then, commit succeeded.
             echo "INFO: Resolved 'Text file busy' issue with additional 'git commit' attempt."
@@ -181,7 +183,9 @@ commit."
     merge_output=$(git merge \
         --quiet -m "${COMMIT_MESSAGE}" --log --no-ff "${AOSP_PARTNER_REF}" 2>&1) \
         || merge_result=$?
-    echo "${merge_output}" >&2
+    if [ -n "${merge_output}" ]; then
+        echo "${merge_output}" >&2
+    fi
     if [ 0 -ne ${merge_result} ]; then
         merge_result=0
         _check_parallel_commit_failed_and_retry "${merge_output}" || merge_result=$?
