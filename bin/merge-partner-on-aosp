@@ -197,6 +197,7 @@ commit."
     new_head=$(git rev-parse HEAD)
     if [ "_${old_head}" = "_${new_head}" ]; then
         echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
+        echo "DEBUG: This case should have been caught earlier (?)"
         return 0
     fi
     echo "INFO: Successfully merged the AOSP-Partner ref." >&2
@@ -234,6 +235,38 @@ merge needs to be pushed!" >&2
     else
         echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
     fi
+}
+
+# Git doesn't allow to check if a specific revision is shallow, but "partially
+# shallow" repositories are very common in a repo tree and "re-unshallowing" is
+# expensive.
+_is_shallow_revision() {
+    local revision_to_check="$1"
+
+    if [ "$(git rev-parse --is-shallow-repository)" = "false" ]; then
+        return 1
+    fi
+
+    if ! git cat-file -e "${revision_to_check}"; then
+        # We don't have the commit at all in the local repository, so it's also
+        # not shallow...
+        return 0
+    fi
+
+    if [ ! -f .git/shallow ]; then
+        echo "WARNING: .git/shallow missing on a shallow repo?!"
+        # Unexpected case -- assume shallow, as reported by git rev-parse above.
+        return 0
+    fi
+
+    for shallow_rev in $(cat .git/shallow); do
+        if git merge-base --is-ancestor "${shallow_rev}" "${revision_to_check}"; then
+            # We have a shallow revision in our history -- we're shallow.
+            return 0
+        fi
+    done
+    # Clearly not shallow
+    return 1
 }
 
 
@@ -299,11 +332,19 @@ fi
 # Make sure we have the target branch history locally
 # We need it, because merging and conflict resolution without the (shared)
 # histories would not work well.
-if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+if _is_shallow_revision "${target_branch_commit}"; then
     if ! git fetch --no-tags --quiet --unshallow origin "${target_branch}"; then
         echo "ERROR: Could not unshallow the target branch." >&2
         exit 1
     fi
+fi
+
+# Now that we're unshallow on the current branch, check if the new revision is
+# already part of our history. With checking that early on we can skip all
+# further logic.
+if git merge-base --is-ancestor "${aosp_partner_ref_commit}" HEAD; then
+    echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
+    exit 0
 fi
 
 # Make sure we have the AOSP-Partner reference locally.
@@ -315,10 +356,11 @@ else
 "(${AOSP_PARTNER_REF})…"
     _fetch_ref_spec="${AOSP_PARTNER_REF}"
 fi
-# Need to check if again if it's shallow, since the code above might or might
-# not have unshallowed the ref here.
+# Need to check if again if it's shallow. According to the checks above, the
+# AOSP Partner ref is for sure not part of the current history, so it might
+# still be shallow.
 unshallow_param=()
-if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+if _is_shallow_revision "${aosp_partner_ref_commit}"; then
     unshallow_param=("--unshallow")
 fi
 ret_val=0

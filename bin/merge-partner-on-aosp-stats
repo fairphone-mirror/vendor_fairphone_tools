@@ -30,7 +30,9 @@ countPrintStat() {
 
 printHeading "Stats"
 countPrintStat "INFO: HEAD and AOSP-Partner reference point to the same commit. Nothing to do." \
-    "projects are already up-to-date"
+    "projects are already up-to-date."
+countPrintStat "INFO: AOSP-Partner ref. is already merged. Nothing to do." \
+    "projects have the AOSP-Partner reference already in their history."
 countPrintStat "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge commit." \
     "projects could be fast-forwarded to the target reference."
 countPrintStat "INFO: Continuing on top of local commits." \
