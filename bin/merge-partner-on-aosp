@@ -131,7 +131,8 @@ _check_parallel_commit_failed_and_retry() {
         fi
         echo "WARNING: Commit failed due to 'Text file busy'. Retrying..."
         local ret_val=0
-        output=$(git commit --quiet --no-edit 2>&1) || ret_val=$?
+        # core.editor=true: see comment in _merge_commit_safe
+        output=$(git -c core.editor=true commit --quiet 2>&1) || ret_val=$?
         # Propagate error output, in case there is any.
         if [ -n "${output}" ]; then
             echo "${output}" >&2
@@ -145,6 +146,47 @@ _check_parallel_commit_failed_and_retry() {
     done
     echo "ERROR: 'Text file busy' error persists after ${num_tries} commit attempts." >&2
     return 1
+}
+
+# Perform a `git merge` and make sure it works
+#
+# We ran into various issues with scripting `git merge`; therefore it's moved to
+# its very own function now.
+_merge_commit_safe() {
+    # Note: Commit message, and pre/post processing
+    #   We're NOT using `-m ...` or `--no-edit` at the moment, because it breaks
+    #   in various ways: Not dropping comments within the message body (e.g.,
+    #   from GPG verification), not adding an empty line after the subject when
+    #   merging annotated tags, not adding an empty line before the Change-Id.
+    # Solution:
+    #   Rely on git and its hooks to set the commit message. Also, set config
+    #   `core.editor=true`: This has the same effect as `--no-edit`, only that
+    #   it doesn't break in the ways listed above.
+
+    # Checkout a local branch, to make the subject line more expressive than
+    # "merge into HEAD". Cleanup the local branch first in case it's already
+    # there.
+    git branch --quiet -D "${target_branch}" 2>/dev/null || true
+    git checkout -b "${target_branch}"
+    local merge_output
+    local merge_result=0
+    merge_output=$(git -c core.editor=true merge \
+        --quiet --edit --log --no-ff "${AOSP_PARTNER_REF}" 2>&1) \
+        || merge_result=$?
+    if [ -n "${merge_output}" ]; then
+        echo "${merge_output}" >&2
+    fi
+    if [ 0 -ne ${merge_result} ]; then
+        merge_result=0
+        _check_parallel_commit_failed_and_retry "${merge_output}" || merge_result=$?
+    fi
+    # Cleanup again. But can't do is in case we're in a middle of a merge
+    # conflict. The user needs to clean up manually then.
+    if [ 0 -eq ${merge_result} ]; then
+        git checkout --detach
+        git branch --quiet -D "${target_branch}"
+    fi
+    return ${merge_result}
 }
 
 # Merge or fast-forward the AOSP-Partner reference on HEAD.
@@ -178,19 +220,8 @@ merge_aosp_partner_on_head() {
 commit."
     fi
     old_head=$(git rev-parse HEAD)
-    merge_result=0
-    local merge_output
-    merge_output=$(git merge \
-        --quiet -m "${COMMIT_MESSAGE}" --log --no-ff "${AOSP_PARTNER_REF}" 2>&1) \
-        || merge_result=$?
-    if [ -n "${merge_output}" ]; then
-        echo "${merge_output}" >&2
-    fi
-    if [ 0 -ne ${merge_result} ]; then
-        merge_result=0
-        _check_parallel_commit_failed_and_retry "${merge_output}" || merge_result=$?
-    fi
-    if [ 0 -ne ${merge_result} ]; then
+    # Perform the actual `git merge` -- including various workarounds.
+    if ! _merge_commit_safe; then
         echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
         exit 1
     fi
