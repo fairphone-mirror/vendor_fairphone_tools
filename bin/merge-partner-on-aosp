@@ -201,10 +201,6 @@ commit."
         return 0
     fi
     echo "INFO: Successfully merged the AOSP-Partner ref." >&2
-    # Amend the commit message to get the Change-Id line
-    gitdir=$(git rev-parse --git-dir)
-    scp -p -P 29418 review.fairphone.software:hooks/commit-msg "${gitdir}/hooks/"
-    git commit --quiet --amend --no-edit
     if [ "${on_branch}" = false ]; then
         if git diff HEAD^1..HEAD --exit-code >/dev/null; then
             echo "WARNING: Merge was successful but we are not on a branch! \
