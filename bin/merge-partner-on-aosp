@@ -252,6 +252,18 @@ merge needs to be pushed!" >&2
     fi
 }
 
+# Check if a commit sha1 exists locally
+#
+# Return 0 if the supplied commit exists, 1 otherwise.
+_git_commit_exists() {
+    local commit=$1
+    # Suppress error output of cat-file in case the commit does not exist.
+    if git cat-file -e "${commit}" 2>/dev/null; then
+        return 0;
+    fi
+    return 1
+}
+
 # Git doesn't allow to check if a specific revision is shallow, but "partially
 # shallow" repositories are very common in a repo tree and "re-unshallowing" is
 # expensive.
@@ -262,7 +274,7 @@ _is_shallow_revision() {
         return 1
     fi
 
-    if ! git cat-file -e "${revision_to_check}"; then
+    if ! _git_commit_exists "${revision_to_check}"; then
         # We don't have the commit at all in the local repository, so it's also
         # not shallow...
         return 0
@@ -357,7 +369,8 @@ fi
 # Now that we're unshallow on the current branch, check if the new revision is
 # already part of our history. With checking that early on we can skip all
 # further logic.
-if git merge-base --is-ancestor "${aosp_partner_ref_commit}" HEAD; then
+if _git_commit_exists "${aosp_partner_ref_commit}" \
+        && git merge-base --is-ancestor "${aosp_partner_ref_commit}" HEAD; then
     echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
     exit 0
 fi
