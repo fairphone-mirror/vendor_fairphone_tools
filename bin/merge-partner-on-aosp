@@ -32,17 +32,14 @@ set -o errexit
 #     not tags or fixed commits; otherwise merges cannot be pushed (as there
 #     would be no branch to push to).
 #
-# Finally, use the following command line as reference to use the tool. If you
-# intend to merge security branches, set AOSP_PARTNER_SPL accordingly. For
+# Finally, use the following command line as reference to use the tool. For
 # merging release tags, set REF_IS_RELEASE_TAG=1 and AOSP_PARTNER_REF to the
 # release tag. Then set REVIEW_TOPIC as needed and run first without
-# PUSH_TO_REMOTE, to check the merge locally before pushing. For merging
-# something else than security branches or release tags, you can adjust
-# COMMIT_MESSAGE to your needs.
+# PUSH_TO_REMOTE, to check the merge locally before pushing.
 #
 # Merging security branches:
 # repo --no-pager forall -g aosp -vpc \
-#     'PUSH_TO_REMOTE=1 REVIEW_TOPIC=... AOSP_PARTNER_SPL=... \
+#     'PUSH_TO_REMOTE=1 REVIEW_TOPIC=... \
 #     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1' | \
 #     tee merge-partner-on-aosp-$(date +"%Y-%m-%d_%H-%M-%S").log
 #
@@ -61,15 +58,6 @@ set -o errexit
 # The latest AOSP-Partner reference we want to merge
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-pi-release}
 REF_IS_RELEASE_TAG=${REF_IS_RELEASE_TAG:-0}
-# Current Security Patch Level from the AOSP-Partner reference
-AOSP_PARTNER_SPL=${AOSP_PARTNER_SPL:-2020-05-05}
-if [ -z "${COMMIT_MESSAGE:-}" ]; then
-    if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
-        COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_REF} release tag"
-    else
-        COMMIT_MESSAGE="Merge the ${AOSP_PARTNER_SPL} SPL branch from AOSP-Partner"
-    fi
-fi
 
 PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
 REVIEW_TOPIC=${REVIEW_TOPIC:-}
