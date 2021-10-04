@@ -69,6 +69,27 @@ ALLOW_FAST_FORWARD=${ALLOW_FAST_FORWARD:-0}
 ALLOW_LOCAL_COMMITS=${ALLOW_LOCAL_COMMITS:-0}
 
 
+# Check bash version requirements
+#
+# Required from version 4.4:
+#   * Initialize empty array correctly with `set -u` enabled. When resolving the
+#     variable as parameter (`some_command "${some_array[@]}"`), don't add an
+#     empty parameter if the array is empty. This breaks in bash < 4.4.
+check_min_bash_version() {
+    local required_version="4.4"
+    local res
+    res=$(echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]} >= ${required_version}" | bc -l)
+    if [ "${res}" -eq 1 ]; then
+        return 0
+    else
+        return 1
+    fi
+}
+
+if ! check_min_bash_version; then
+    echo "ERROR: Bash version 4.4 or higher is required." >&2
+fi
+
 fast_forward_to_aosp_partner() {
     local head_commit
     head_commit="$1"
@@ -232,16 +253,16 @@ merge needs to be pushed!" >&2
     fi
     if [ 1 -eq "${PUSH_TO_REMOTE}" ]; then
         echo "INFO: Pushing for review…"
-        local topic_param=""
+        local topic_params=()
         if [ "${REVIEW_TOPIC}" ]; then
-            topic_param="-o topic=${REVIEW_TOPIC}"
+            topic_params=(-o "topic=${REVIEW_TOPIC}")
         fi
         local wip_option=""
         if [ "${WIP_CHANGES}" -eq 1 ]; then
             wip_option="%wip"
         fi
         local ret_val=0
-        git push --quiet origin "HEAD:refs/for/${target_branch}${wip_option}" "${topic_param}" \
+        git push --quiet origin "HEAD:refs/for/${target_branch}${wip_option}" "${topic_params[@]}" \
             || ret_val=$?
         if [ "${ret_val}" -ne 0 ]; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
