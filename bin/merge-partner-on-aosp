@@ -68,6 +68,18 @@ ALLOW_FAST_FORWARD=${ALLOW_FAST_FORWARD:-0}
 # remote.
 ALLOW_LOCAL_COMMITS=${ALLOW_LOCAL_COMMITS:-0}
 
+# If enabled, don't fetch, push, or change local repositories.
+# Failures can happen here, because some steps require complete, non-shallow
+# histories, which we won't have during DRY_RUN.
+DRY_RUN=${DRY_RUN:-0}
+
+_is_dry_run() {
+    [ "${DRY_RUN}" = 1 ]
+}
+
+if _is_dry_run; then
+    echo "DRY_RUN: Skipping fetch, push, and local modification."
+fi
 
 # Check bash version requirements
 #
@@ -96,6 +108,10 @@ fast_forward_to_aosp_partner() {
     local on_branch
     on_branch="$2"
     echo "INFO: Fast-forwarding to the AOSP-Partner ref.…"
+    if _is_dry_run; then
+        echo "DRY_RUN: Stopping here."
+        return 0
+    fi
     if ! git merge --quiet --ff HEAD "${AOSP_PARTNER_REF}"; then
         echo "ERROR: Could not fast-forward to the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
         exit 1
@@ -229,6 +245,10 @@ merge_aosp_partner_on_head() {
 commit."
     fi
     old_head=$(git rev-parse HEAD)
+    if _is_dry_run; then
+        echo "DRY RUN: stopping here."
+        return 0
+    fi
     # Perform the actual `git merge` -- including various workarounds.
     if ! _merge_commit_safe; then
         echo "ERROR: Could not merge the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
@@ -381,7 +401,9 @@ fi
 # We need it, because merging and conflict resolution without the (shared)
 # histories would not work well.
 if _is_shallow_revision "${target_branch_commit}"; then
-    if ! git fetch --no-tags --quiet --unshallow origin "${target_branch}"; then
+    if _is_dry_run; then
+        echo "DRY RUN: skipping fetching ${target_branch}."
+    elif ! git fetch --no-tags --quiet --unshallow origin "${target_branch}"; then
         echo "ERROR: Could not unshallow the target branch." >&2
         exit 1
     fi
@@ -413,8 +435,12 @@ if _is_shallow_revision "${aosp_partner_ref_commit}"; then
     unshallow_param=("--unshallow")
 fi
 ret_val=0
-git fetch --no-tags --quiet "${unshallow_param[@]}" origin "${_fetch_ref_spec}:${_fetch_ref_spec}" \
-    || ret_val=$?
+if ! _is_dry_run; then
+    git fetch --no-tags --quiet "${unshallow_param[@]}" origin \
+        "${_fetch_ref_spec}:${_fetch_ref_spec}" || ret_val=$?
+else
+    echo "DRY_RUN: Skipping fetching ${_fetch_ref_spec}"
+fi
 if [ "${ret_val}" -ne 0 ]; then
     echo "ERROR: Could not fetch the AOSP-Partner ref." >&2
     exit 1
