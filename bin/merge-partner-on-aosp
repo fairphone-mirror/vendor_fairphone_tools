@@ -122,7 +122,7 @@ fast_forward_to_aosp_partner() {
 manually!" >&2
         exit 1
     fi
-    if [ 1 -eq "${PUSH_TO_REMOTE}" ]; then
+    if [ "${PUSH_TO_REMOTE}" = 1 ]; then
         echo "INFO: Updating the remote…"
         if ! git push --quiet origin HEAD:"${target_branch}"; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
@@ -233,7 +233,7 @@ merge_aosp_partner_on_head() {
     git show-ref --verify "refs/remotes/origin/${target_branch}" 1>/dev/null || on_branch=false
 
     # If enabled, check if we can fast-forward.
-    if [ 1 -eq "${ALLOW_FAST_FORWARD}" ] && [ "${can_fast_forward}" = true ]; then
+    if [ "${ALLOW_FAST_FORWARD}" = 1 ] && [ "${can_fast_forward}" = true ]; then
         fast_forward_to_aosp_partner "${head_commit}" "${on_branch}"
         return 0
     fi
@@ -271,14 +271,14 @@ merge needs to be pushed!" >&2
         fi
         exit 1
     fi
-    if [ 1 -eq "${PUSH_TO_REMOTE}" ]; then
+    if [ "${PUSH_TO_REMOTE}" = 1 ]; then
         echo "INFO: Pushing for review…"
         local topic_params=()
-        if [ "${REVIEW_TOPIC}" ]; then
+        if [ -n "${REVIEW_TOPIC}" ]; then
             topic_params=(-o "topic=${REVIEW_TOPIC}")
         fi
         local wip_option=""
-        if [ "${WIP_CHANGES}" -eq 1 ]; then
+        if [ "${WIP_CHANGES}" = 1 ]; then
             wip_option="%wip"
         fi
         local ret_val=0
@@ -339,7 +339,7 @@ _is_shallow_revision() {
 
 
 # Gather some information about remote and local refs and revisions
-if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
+if [ "${REF_IS_RELEASE_TAG}" = 1 ]; then
     # Get the actual commit object, not the annotated tag
     dereferenced_partner_ref="refs/tags/${AOSP_PARTNER_REF}^{}"
 else
@@ -388,7 +388,7 @@ if [ -z "${target_branch_commit}" ]; then
     exit 1
 fi
 if [ "${target_branch_commit}" != "${head_commit}" ]; then
-    if [ "${ALLOW_LOCAL_COMMITS}" -eq 1 ]; then
+    if [ "${ALLOW_LOCAL_COMMITS}" = 1 ]; then
         echo "INFO: Continuing on top of local commits."
     else
         echo "ERROR: Aborting as we are not on the target branch and ALLOW_LOCAL_COMMITS is not " \
@@ -419,7 +419,7 @@ if _git_commit_exists "${aosp_partner_ref_commit}" \
 fi
 
 # Make sure we have the AOSP-Partner reference locally.
-if [ "${REF_IS_RELEASE_TAG}" -eq 1 ]; then
+if [ "${REF_IS_RELEASE_TAG}" = 1 ]; then
     echo "INFO: Fetching AOSP-Partner tag from origin (${AOSP_PARTNER_REF})…"
     _fetch_ref_spec="refs/tags/${AOSP_PARTNER_REF}"
 else
