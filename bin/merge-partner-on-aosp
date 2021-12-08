@@ -346,8 +346,10 @@ else
     # Nothing to dereference on branches
     dereferenced_partner_ref="${AOSP_PARTNER_REF}"
 fi
-aosp_partner_ref_list=$(git ls-remote --exit-code origin "${dereferenced_partner_ref}" 2>/dev/null)
-case $? in
+ret_val=0
+aosp_partner_ref_list=$(git ls-remote --exit-code origin \
+    "${dereferenced_partner_ref}" 2>/dev/null) || ret_val=$?
+case "${ret_val}" in
     0)
         # Success
         ;;
@@ -360,7 +362,11 @@ case $? in
         exit 1
         ;;
 esac
-aosp_partner_ref_commit=$(echo "${aosp_partner_ref_list}" | awk '{ print $1 }')
+aosp_partner_ref_commit=$(echo "${aosp_partner_ref_list}" | awk '{ print $1 }') || ret_val=$?
+if [ "${ret_val}" -ne 0 ]; then
+    echo "ERROR: git ls-remote returned unexpected results: ${aosp_partner_ref_list}" >&2
+    exit 1
+fi
 head_commit=$(git rev-parse HEAD)
 
 
