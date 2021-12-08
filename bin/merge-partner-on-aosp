@@ -327,12 +327,12 @@ _is_shallow_revision() {
         return 0
     fi
 
-    for shallow_rev in $(cat .git/shallow); do
+    while IFS= read -r shallow_rev; do
         if git merge-base --is-ancestor "${shallow_rev}" "${revision_to_check}"; then
             # We have a shallow revision in our history -- we're shallow.
             return 0
         fi
-    done
+    done < .git/shallow
     # Clearly not shallow
     return 1
 }
