@@ -97,6 +97,76 @@ _remote_ref_exists()
     return "${result}"
 }
 
+# Check and optionally qualify a reference
+#
+# Check if a reference is a fully qualified branch or tag. If
+# TRY_QUALIFYING_REFS is enabled, try resolving unqualified via querying on the
+# remote. This will fail if the reference exists both as branch and tag (or if
+# it does not exist).
+#
+# Globals:
+#   REPO_REMOTE
+#   TRY_QUALIFYING_REFS
+# Arguments:
+#   ref    The reference to check and qualify.
+# Returns:
+#   0 if found, otherwise 1
+#   If found, the fully qualified name gets posted to stdout. Other messages are
+#   posted to stderr.
+_qualify_remote_ref()
+{
+    local ref="$1"
+
+    # Must start with refs/heads/ or refs/tags/. Ignore special refs
+    # (refs/changes/ etc from Gerrit), we shouldn't see them in manifests.
+
+    if echo "${ref}" | grep -qEe '^refs\/(heads|tags)\/'; then
+        # All good, already fully qualified.
+        echo "${ref}"
+        return 0
+    fi
+
+    if echo "${ref}" | grep -qEe '^refs\/'; then
+        # Don't deal with special refs; just fail early.
+        log_e "${ref} is a special ref, not a branch or tag."
+    fi
+
+    local result=0
+    local qualified_refs
+    # Don't use `--exit-code`; we'll check below if there are matching refs.
+    qualified_refs=$(git ls-remote "${REPO_REMOTE}" \
+        "refs/heads/${ref}" "refs/tags/${ref}" 2>/dev/null) || result=$?
+
+    if [ "${result}" -ne 0 ]; then
+        log_e "[${result}]: Unable to 'git ls-remote' on ${REPO_REMOTE}."
+    fi
+
+    # Skip the revision sha1 column
+    qualified_refs=$(echo "${qualified_refs}" | awk '{ print $2 }')
+
+    # If the ref does not exist or is ambiguous, return 1 and let the caller
+    # handle the situation.
+    local num_matching_refs
+    num_matching_refs=$(echo "${qualified_refs}" | wc -l)
+    case "${num_matching_refs}" in
+        0)
+            log_w "No matching remote refs unqualified ref \"${ref}\"." >&2
+            return 1
+            ;;
+        1)
+            log_i "Resolving unqualified ref \"${ref}\" to" \
+                "\"${qualified_refs}\"." >&2
+            echo "${qualified_refs}"
+            return 0
+            ;;
+        *)
+            log_w "Unqualified ref \"${ref}\" is ambiguous." \
+                "Found matching: ${qualified_refs}" >&2
+            return 1
+            ;;
+    esac
+}
+
 
 # Check if a reference exists.
 #
@@ -429,13 +499,21 @@ push_tag_to_gerrit()
 #
 # Globals:
 #   TARGET_GERRIT_NAME
+#   TRY_QUALIFYING_REFS
 # Arguments:
 #   None
 # Returns:
 #   None
 push_current_remote_revision()
 {
-    _git_push "${REPO_LREV}:${REPO_RREV}"
+    local target_ref
+    local result=0
+    target_ref=$(_qualify_remote_ref "${REPO_RREV}") || result=$?
+    if [ "${result}" -ne 0 ]; then
+        log_e "Cannot push current revision on project ${REPO_PROJECT};" \
+            "cannot resolve target reference."
+    fi
+    _git_push "${REPO_LREV}:${target_ref}"
 }
 
 if [ -n "${DEBUG:-}" ]; then

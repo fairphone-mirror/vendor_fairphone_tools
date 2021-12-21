@@ -86,6 +86,11 @@ Options:
                                   project. This allows to push the current state
                                   when different tags or branches are used
                                   across projects.
+--try-qualifying-refs           : When using "--push-current-remote-rev" and
+                                  manifest (remote) revisions are unqualified,
+                                  query remote heads and tags to find the
+                                  matching one. If both, branch and tag. with
+                                  matching name exist, fail the sync job.
 -g, --groups "<group>,..."      : Quote enclosed, comma separated, manifest
                                   groups.
                                   Default: unset (all but "notdefault" projects)
@@ -317,6 +322,7 @@ _import_remote_tag()
 # Globals:
 #   PUSH_SKIP_VALIDATION
 #   TARGET_GERRIT_NAME
+#   TRY_QUALIFYING_REFS
 # Arguments:
 #   None
 # Returns:
@@ -423,6 +429,10 @@ while [ $# -gt 0 ]; do
             ;;
         -pc|--push-current-remote-rev)
             export PUSH_CURRENT_REMOTE_REVISIONS=true
+            shift 1
+            ;;
+        --try-qualifying-refs)
+            export TRY_QUALIFYING_REFS=true
             shift 1
             ;;
         -g|--groups)
