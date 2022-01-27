@@ -242,7 +242,7 @@ _import_new_branch()
     log_bold "BRANCH: Create and push ${new_branch}:"
 
     # Create the branch
-    repo start "${new_branch}" "${REPO_PROJECTS:-"--all"}"
+    repo start "${new_branch}" "${REPO_PROJECTS[@]}"
 
     # Push branch to the project in the target gerrit.
     repo_forall \
@@ -448,7 +448,12 @@ while [ $# -gt 0 ]; do
                 _usage >&2
                 exit 1
             fi
-            REPO_PROJECTS=("$2")
+            # Parse single-space-separated list into array, as repo requires a
+            # list of parameters for projects, rather than one parameter
+            # containing them all.
+            # NOTE: This WON'T work with spaces in project names. Doing this
+            # properly would really be a case for a python rewrite..
+            IFS=' ' read -r -a REPO_PROJECTS <<< "$2"
             shift 2
             ;;
         --exclude-projects)
