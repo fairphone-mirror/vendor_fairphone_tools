@@ -444,6 +444,34 @@ remove_shallow_clone()
     fi
 }
 
+# Create a new, optionally annotated git tag locally
+#
+# Globals:
+#   NEW_TAG_ANNOTATION_MESSAGE
+#                   Optional annotation for newly created tags.
+# Arguments:
+#   tag             Name of newly created tag.
+# Returns:
+#   None
+create_new_tag()
+{
+    local tag="${1:-}"
+    if [ -z "${tag:-}" ]; then
+        log_e 'Missing tag parameter'
+    fi
+
+    local extra_params=()
+    if [ -n "${NEW_TAG_ANNOTATION_MESSAGE:-}" ]; then
+        log_i "Creating tag with annotation: ${NEW_TAG_ANNOTATION_MESSAGE}"
+        extra_params+=(
+            --annotate
+            -m "${NEW_TAG_ANNOTATION_MESSAGE}"
+        )
+    fi
+
+    git tag "${extra_params[@]}" "${tag}"
+}
+
 
 # Push a reference to the remote gerrit.
 #
@@ -504,13 +532,16 @@ push_branch_to_gerrit()
 #   None
 push_tag_to_gerrit()
 {
-    local tag="refs/tags/$1"
-    [ -n "${tag}" ] || log_e 'Missing tag parameter'
+    local tag="${1:-}"
+    if [ -z "${tag:-}" ]; then
+        log_e 'Missing tag parameter'
+    fi
 
+    local tag_ref="refs/tags/${tag}"
     local result=0
-    _local_ref_exists "${tag}" || result=$?
+    _local_ref_exists "${tag_ref}" || result=$?
     if [ $result -eq 0 ] ; then
-        _git_push "${tag}:${tag}"
+        _git_push "${tag_ref}:${tag_ref}"
     fi
 }
 

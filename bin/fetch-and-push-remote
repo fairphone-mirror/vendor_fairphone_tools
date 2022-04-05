@@ -18,6 +18,7 @@
 # Exported globals:
 # DEBUG
 # DRY_RUN
+# NEW_TAG_ANNOTATION_MESSAGE
 # SHELL_LIBS
 # TARGET_GERRIT_NAME
 # TARGET_GERRIT_URL
@@ -82,6 +83,8 @@ Options:
                                   branch to push to target gerrit.
 -nt, --new-tag NEW_TAG          : Name of a new tag to create and push.
 -rt, --remote-tag REMOTE_TAG    : Name of remote tag to fetch and import.
+--new-tag-annotation-message MSG: When creating new tags (see options above),
+                                  annotate it with '--annotate -m MSG'
 -pc, --push-current-remote-rev  : Push the remote revisions (tags or branchs)
                                   that the manifest is currently pointing on per
                                   project. This allows to push the current state
@@ -293,6 +296,7 @@ _import_remote_branch()
 #
 # Globals:
 #   DRY_RUN
+#   NEW_TAG_ANNOTATION_MESSAGE
 #   PUSH_SKIP_VALIDATION
 #   REPO_PROJECT
 #   REPO_REMOTE
@@ -310,7 +314,7 @@ _import_new_tag()
     log_bold "TAG: Create and push ${new_tag}:"
 
     repo_forall \
-        "git tag \"${new_tag}\";" \
+        "create_new_tag \"${new_tag}\";" \
         "remove_shallow_clone;" \
         "push_tag_to_gerrit \"${new_tag}\""
 }
@@ -451,6 +455,14 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             REMOTE_TAG="$2"
+            shift 2
+            ;;
+        --new-tag-annotation-message)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            export NEW_TAG_ANNOTATION_MESSAGE="$2"
             shift 2
             ;;
         -pc|--push-current-remote-rev)
