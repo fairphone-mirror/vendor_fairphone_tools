@@ -137,11 +137,16 @@ Options:
 -h, --help                      : Print this help message
 
 Examples:
-$0 -m aosp/aosp-9.0.0_r8.xml -rb pie-r2-s1-release aosp/pie-r2-s1-release -rt android-9.0.0_r8
+$0 -m aosp/aosp-9.0.0_r8.xml -rb pie-r2-s1-release aosp/pie-r2-s1-release \\
+    -rt android-9.0.0_r8
 $0 -m caf/default_LA.UM.7.6.2.r1-03400-89xx.0.xml -nb staging/arima/fp3/p/r0
+
 Publishing sources for a Fairphone Open release:
-$0 -m default.xml -gn code_fp -gu gerrit-public.fairphone.software -gp 29418 -pc --create-projects -pp "All-Projects"
-$0 -m rel/p/fp2/20.10.1-beta/20.10.1-beta.0-public.xml -gn code_fp -gu gerrit-public.fairphone.software -gp 29418 -rb rel/p/fp2/20.10.1-beta rel/p/fp2/20.10.1-beta -rt 20.10.1-beta.0
+$0 -m default.xml -gn code_fp -gu gerrit-public.fairphone.software -gp 29418 \\
+    -pc --create-projects -pp "All-Projects"
+$0 -m rel/p/fp2/20.10.1-beta/20.10.1-beta.0-public.xml -gn code_fp \\
+    -gu gerrit-public.fairphone.software -gp 29418 \\
+    -rb rel/p/fp2/20.10.1-beta rel/p/fp2/20.10.1-beta -rt 20.10.1-beta.0
 heredoc
 }
 
@@ -198,7 +203,8 @@ _init_projects()
         "${depth_params[@]}"
 
     log_bold "Repo sync:"
-    repo sync "${jobs_params[@]}" --current-branch --detach --no-tags "${REPO_PROJECTS[@]}"
+    repo sync "${jobs_params[@]}" --current-branch --detach --no-tags \
+        "${REPO_PROJECTS[@]}"
 }
 
 # Add target remote and create new remote projects if needed.
@@ -229,9 +235,14 @@ _prepare_projects()
 # Create a local branch at the manifest revisions and push to the target gerrit.
 #
 # Globals:
+#   DRY_RUN
 #   PUSH_SKIP_VALIDATION
+#   REPO_PROJECT
 #   REPO_PROJECTS
+#   REPO_REMOTE
+#   REPO_RREV
 #   TARGET_GERRIT_NAME
+#   VERBOSE
 # Arguments:
 #   new_branch    Name of the branch to create and push.
 # Returns:
@@ -255,7 +266,9 @@ _import_new_branch()
 # Fetch a remote branch and push to the target gerrit.
 #
 # Globals:
+#   DRY_RUN
 #   PUSH_SKIP_VALIDATION
+#   REPO_REMOTE
 #   TARGET_GERRIT_NAME
 # Arguments:
 #   remote_branch    Name of the remote branch to fetch.
@@ -279,8 +292,13 @@ _import_remote_branch()
 # Create a new tag at the manifest revisions and push to the target gerrit.
 #
 # Globals:
+#   DRY_RUN
 #   PUSH_SKIP_VALIDATION
+#   REPO_PROJECT
+#   REPO_REMOTE
+#   REPO_RREV
 #   TARGET_GERRIT_NAME
+#   VERBOSE
 # Arguments:
 #   new_tag    Name of the tag to create and push
 # Returns:
@@ -301,7 +319,9 @@ _import_new_tag()
 # Fetch a remote tag and push to the target gerrit.
 #
 # Globals:
+#   DRY_RUN
 #   PUSH_SKIP_VALIDATION
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   remote_tag - Name of the remote tag to fetch and push
 # Returns:
@@ -321,9 +341,14 @@ _import_remote_tag()
 # Push current remote revisions to the target gerrit
 #
 # Globals:
+#   DRY_RUN
 #   PUSH_SKIP_VALIDATION
+#   REPO_PROJECT
+#   REPO_REMOTE
+#   REPO_RREV
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
+#   VERBOSE
 # Arguments:
 #   None
 # Returns:
@@ -429,7 +454,7 @@ while [ $# -gt 0 ]; do
             shift 2
             ;;
         -pc|--push-current-remote-rev)
-            export PUSH_CURRENT_REMOTE_REVISIONS=true
+            PUSH_CURRENT_REMOTE_REVISIONS=true
             shift 1
             ;;
         --try-qualifying-refs)
@@ -466,7 +491,7 @@ while [ $# -gt 0 ]; do
             shift 2
             ;;
         -cp|--create-projects)
-            export CREATE_PROJECTS=true
+            CREATE_PROJECTS=true
             shift 1
             ;;
         --dry-run)
@@ -487,7 +512,7 @@ while [ $# -gt 0 ]; do
             shift 1
             ;;
         --push-skip-validation)
-            PUSH_SKIP_VALIDATION=true
+            export PUSH_SKIP_VALIDATION=true
             shift 1
             ;;
         --repo-url)
@@ -526,7 +551,6 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-export PUSH_SKIP_VALIDATION
 export TARGET_GERRIT_NAME
 export TARGET_GERRIT_URL
 export TARGET_GERRIT_PORT
@@ -568,7 +592,8 @@ repo_forall() {
 
 # Initialize Android tree
 if [ -z "${SKIP_INIT}" ] ; then
-    _init_projects "${MANIFEST_URL}" "${MANIFEST_BRANCH}" "${MANIFEST}" "${MANIFEST_GROUPS}"
+    _init_projects "${MANIFEST_URL}" "${MANIFEST_BRANCH}" "${MANIFEST}" \
+        "${MANIFEST_GROUPS}"
 fi
 
 _prepare_projects

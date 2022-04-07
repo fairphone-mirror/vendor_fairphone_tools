@@ -61,7 +61,6 @@ PUSH_SKIP_VALIDATION="${PUSH_SKIP_VALIDATION:-false}"
 TARGET_GERRIT_NAME="${TARGET_GERRIT_NAME:-fairphone}"
 TARGET_GERRIT_URL="${TARGET_GERRIT_URL:-review.fairphone.software}"
 TARGET_GERRIT_PORT="${TARGET_GERRIT_PORT:-29418}"
-TARGET_GERRIT_PARENT_PROJECT="${TARGET_GERRIT_PARENT_PROJECT:-Marshmallow}"
 
 
 # Check if a reference exists on project remote.
@@ -234,9 +233,9 @@ _git_fetch()
 # Push a reference to the remote gerrit.
 #
 # Globals:
-#   TARGET_GERRIT_NAME
 #   DRY_RUN
 #   PUSH_SKIP_VALIDATION
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   ref_spec    Specify what destination ref to update with what source object.
 # Returns:
@@ -264,8 +263,8 @@ _git_push()
             log_e "${remote_url} is not a valid remote."
             ;;
         *)
-            log_e "[$result]: Error pushing ${ref_spec} to \
-${TARGET_GERRIT_NAME}."
+            log_e "[$result]: Error pushing ${ref_spec} to" \
+                "${TARGET_GERRIT_NAME}."
             ;;
     esac
 }
@@ -331,6 +330,11 @@ add_git_remote()
 #   None
 add_project_to_gerrit()
 {
+    if [ -z "${TARGET_GERRIT_PARENT_PROJECT:-}" ]; then
+        # Don't set a default for this rather dangerous parameter. It must be
+        # set in the calling code.
+        log_e "TARGET_GERRIT_PARENT_PROJECT not defined."
+    fi
     # Does project exist on remote?
     if [ -n "$(_ssh_gerrit ls-projects -r "^${REPO_PROJECT}$")" ]; then
         return
@@ -345,8 +349,8 @@ add_project_to_gerrit()
         fi
     else
         # No dry-run options exists for 'gerrit create-project'
-        log_i "ssh gerrit create-project ${REPO_PROJECT} -p \
-${TARGET_GERRIT_PARENT_PROJECT}"
+        log_i "ssh gerrit create-project ${REPO_PROJECT} -p" \
+            "${TARGET_GERRIT_PARENT_PROJECT}"
     fi
 }
 
@@ -356,7 +360,9 @@ ${TARGET_GERRIT_PARENT_PROJECT}"
 # If we have a shallow copy, remove this condition.
 #
 # Globals:
+#   REPO_PROJECT
 #   REPO_REMOTE
+#   VERBOSE
 # Arguments:
 #   from_ref    The explicit ref path of the ref to fetch.
 #   to_ref      The explicit ref path of where to save the ref.
@@ -405,7 +411,9 @@ fetch_remote_branch()
 # Fetch a tag from a remote.
 #
 # Globals:
-#   None
+#   REPO_PROJECT
+#   REPO_REMOTE
+#   VERBOSE
 # Arguments:
 #   tag
 # Returns:
@@ -420,7 +428,10 @@ fetch_remote_tag()
 
 
 # Globals:
+#   REPO_PROJECT
+#   REPO_REMOTE
 #   REPO_RREV
+#   VERBOSE
 # Arguments:
 #   None
 # Returns:
@@ -440,8 +451,10 @@ remove_shallow_clone()
 # local branch.
 #
 # Globals:
-#   TARGET_GERRIT_NAME
+#   DRY_RUN
+#   PUSH_SKIP_VALIDATION
 #   REPO_REMOTE
+#   TARGET_GERRIT_NAME
 # Arguments:
 #   branch_src       Name of the local or remote branch to push.
 #   branch_target    Name of the target branch to push to.
@@ -482,6 +495,8 @@ push_branch_to_gerrit()
 # Push a tag to the remote gerrit.
 #
 # Globals:
+#   DRY_RUN
+#   PUSH_SKIP_VALIDATION
 #   TARGET_GERRIT_NAME
 # Arguments:
 #   Tag    Name of the tag to push.
@@ -503,6 +518,9 @@ push_tag_to_gerrit()
 # Push the remote revision that the manifest is currently pointing to.
 #
 # Globals:
+#   DRY_RUN
+#   PUSH_SKIP_VALIDATION
+#   REPO_REMOTE
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
 # Arguments:
