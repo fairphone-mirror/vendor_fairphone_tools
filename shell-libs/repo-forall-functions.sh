@@ -116,6 +116,11 @@ _remote_ref_exists()
 _qualify_remote_ref()
 {
     local ref="$1"
+    if [ "${TRY_QUALIFYING_REFS}" != true ]; then
+        # Disabled, skip the logic and leave ref as it is.
+        echo "${ref}"
+        return 0
+    fi
 
     # Must start with refs/heads/ or refs/tags/. Ignore special refs
     # (refs/changes/ etc from Gerrit), we shouldn't see them in manifests.
