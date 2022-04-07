@@ -96,6 +96,12 @@ Options:
                                   project. This allows to push the current state
                                   when different tags or branches are used
                                   across projects.
+--push-current-upstream-rev     : Push revisions that are listed as 'upstream'
+                                  in the manifest xml attributes. This allows
+                                  syncing from a release manifest (with
+                                  'revision' attribute pointing to commit
+                                  sha1's) that also defines upstream branches in
+                                  the 'upstream' attributes.
 --try-qualifying-refs           : When using "--push-current-remote-rev" and
                                   manifest (remote) revisions are unqualified,
                                   query remote heads and tags to find the
@@ -397,6 +403,25 @@ _push_current_remote_revisions()
         "push_current_remote_revision"
 }
 
+
+# Push current upstream revisions to the target gerrit
+#
+# Globals:
+#   PUSH_SKIP_VALIDATION
+#   TARGET_GERRIT_NAME
+#   TRY_QUALIFYING_REFS
+# Arguments:
+#   None
+# Returns:
+#   None
+_push_current_upstream_revision()
+{
+    log_bold "REVISIONS: Pushing current upstream revisions:"
+
+    repo_forall "push_current_upstream_revision"
+}
+
+
 while [ $# -gt 0 ]; do
     case "$1" in
         -u|--url)
@@ -506,6 +531,10 @@ while [ $# -gt 0 ]; do
             ;;
         -pc|--push-current-remote-rev)
             PUSH_CURRENT_REMOTE_REVISIONS=true
+            shift 1
+            ;;
+        --push-current-upstream-rev)
+            PUSH_CURRENT_UPSTREAM_REVISION=true
             shift 1
             ;;
         --try-qualifying-refs)
@@ -657,8 +686,25 @@ if [ -n "${REMOTE_BRANCH}" ] && [ -n "${TARGET_BRANCH}" ] ; then
     _import_remote_branch "${REMOTE_BRANCH}" "${TARGET_BRANCH}"
 fi
 
+if [ "${PUSH_CURRENT_REMOTE_REVISIONS}" = true ] \
+        && [ "${PUSH_CURRENT_UPSTREAM_REVISION}" = true ]; then
+    # Two expected valid cases for attributes in the manifest xml:
+    #   * `revision` points to branches or tags
+    #      -> import them via --push-current-remote-rev
+    #   * `revision` points to a commit sha1, as typically done in release
+    #     manifests. `upstream` points to branches that those sha1's are on.
+    #     -> Use --push-current-upstream-rev, maybe do something else with the
+    #     commit sha1's, like creating release tags manually.
+    log_e "Both --push-current-remote-rev and --push-current-upstream-rev" \
+        "are set. This is probably a mistake. Aborting."
+fi
+
 if [ "${PUSH_CURRENT_REMOTE_REVISIONS}" = true ]; then
     _push_current_remote_revisions
+fi
+
+if [ "${PUSH_CURRENT_UPSTREAM_REVISION}" = true ]; then
+    _push_current_upstream_revision
 fi
 
 # Always import tags after importing branches. Gerrit defines permissions on

@@ -646,6 +646,55 @@ push_current_remote_revision()
     _git_push "${REPO_LREV}:${target_ref}"
 }
 
+
+# Push the remote revision that the manifest is currently pointing to.
+#
+# Globals:
+#   REPO_PROJECT
+#   REPO_REMOTE
+#   REPO_UPSTREAM
+#   TARGET_GERRIT_NAME
+#   TRY_QUALIFYING_REFS
+#   VERBOSE
+# Arguments:
+#   None
+# Returns:
+#   None
+push_current_upstream_revision()
+{
+    if [ -z "${REPO_UPSTREAM:-}" ]; then
+        log_e "REPO_UPSTREAM not set in manifest project ${REPO_PROJECT}. Use" \
+            "a (release) manifest that has 'upstream' attributes defined."
+    fi
+
+    local target_ref
+    local result=0
+    target_ref=$(_qualify_remote_ref "${REPO_UPSTREAM}") || result=$?
+    if [ "${result}" -ne 0 ]; then
+        log_e "Cannot push upstream revision on project ${REPO_PROJECT};" \
+            "cannot resolve target reference ${REPO_UPSTREAM}."
+    fi
+
+    # remove_shallow_clone works on REPO_RREV, so we can't use it here.
+    if [ -f .git/shallow ] ; then
+        _git_fetch "${target_ref}:${target_ref}"
+    fi
+
+    local src_ref
+    if [[ "${target_ref}" == refs/tags/* ]]; then
+        src_ref="${target_ref}"
+    elif [[ "${target_ref}" == refs/heads/* ]]; then
+        # See case of SC2030 above.
+        # shellcheck disable=SC2031
+        src_ref="${REPO_REMOTE}/${target_ref/refs\/heads\//}"
+    else
+        log_e "Can't resolve source ref from ${REPO_UPSTREAM}, resolved to" \
+            "${target_ref}."
+    fi
+
+    _git_push "${src_ref}:${target_ref}"
+}
+
 if [ -n "${DEBUG:-}" ]; then
     set -x
 fi
