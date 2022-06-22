@@ -1,4 +1,20 @@
 #!/usr/bin/env python3
+
+# Copyright 2019-2022 Fairphone B.V.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
 """Download proprietary blobs for Fairphone devices.
 
 This tool helps to download and automatically extract device needed blobs in the
@@ -15,10 +31,12 @@ import tempfile
 import urllib.request
 import urllib.error
 
-BLOBS_BASE_URL = (
-    "https://storage.googleapis.com/fairphone-updates/"
-    "14812f31-efc8-4f57-a419-e14bb878e6dc/"
-)
+
+BLOBS_BASE_URL = "https://storage.googleapis.com/fairphone-updates/"
+BLOBS_PATHS = {
+    "FP2": "14812f31-efc8-4f57-a419-e14bb878e6dc/",
+    "FP3": "fp3/b70c2cfc-09c1-4959-a82e-3428370f25d1/",
+}
 
 
 __log__ = logging.getLogger(__name__)
@@ -180,6 +198,16 @@ def main() -> None:
 
     base_name = args.device + "-" + args.build_id + "-blobs"
     archive_name = base_name + ".tgz"
+    try:
+        blobs_url = BLOBS_BASE_URL + BLOBS_PATHS[args.device] + archive_name
+    except KeyError as e:
+        __log__.fatal(
+            "Unknown device: %s. Known devices: %s",
+            args.device,
+            ", ".join(BLOBS_PATHS.keys()),
+        )
+        raise GetBlobsError() from e
+
     tmp_path = Path(tempfile.mkdtemp())
     archive_file_name = tmp_path / archive_name
 
@@ -189,7 +217,7 @@ def main() -> None:
         # Download archive in temporary directory
         __log__.info("Downloading %s...", archive_name)
         download_with_progress(
-            url=BLOBS_BASE_URL + archive_name,
+            url=blobs_url,
             target_file_name=archive_file_name,
         )
 
