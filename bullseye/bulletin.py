@@ -109,7 +109,7 @@ class SecurityPatch(object):
         return found
 
     def rollback(self):
-        print("[BE]:    Rolling back... ".format(self.filename))
+        print("[BE]:    Rolling back... " + self.filename)
         self.exec_command(
             "( cd {path} && git am --abort && git reset --hard )".format(
                 path=self.project_abs_path
@@ -130,15 +130,11 @@ class SecurityPatch(object):
                 self.find_issues_for_patch()
             )
         )
-        try:
-            input("Press enter to continue and change the commit message.")
-        except (KeyboardInterrupt, EOFError):
-            pass
+        input("Press enter to continue and change the commit message.")
 
         os.system(
             "( cd {path} && git commit --amend )".format(
                 path=self.project_abs_path,
-                tmpbranchname=self.args.apply_to_branch,
             )
         )
 
@@ -146,8 +142,7 @@ class SecurityPatch(object):
         self.zip_file.extract(self.filename, "/tmp/")
         print("[BE]:    Applying {}.".format(self.filename.split("/")[-1]))
         print("[BE]:      for Project {}.".format(self.aosp_project_path))
-        applies = (
-            self.exec_command(
+        ret_val = self.exec_command(
                 "( cd {path} && repo start {tmpbranchname} . ;"
                 " git am -3 {filename}  )".format(
                     path=self.project_abs_path,
@@ -155,15 +150,20 @@ class SecurityPatch(object):
                     filename="/tmp/" + self.filename,
                 )
             )
-            == 0
-        )
-        if not applies:
-            print("[BE]:    FAIL: doesn't apply.".format(self.filename))
+        if ret_val == 32768:
+            # Received ctrl-C while executing the shell above. It's not
+            # clearly documented where exactly this return value should
+            # be coming from (repo start vs git am).
+            raise KeyboardInterrupt
+        if ret_val != 0:
+            print("[BE]:    FAIL: doesn't apply: %s. Error: %s." %
+                (self.filename, ret_val))
             self.rollback()
-        else:
-            print("[BE]:    SUCCESS: applied.".format(self.filename))
-            if not self.args.skip_amend and not self.args.cleanup_after:
-                self.amend()
+            return
+
+        print("[BE]:    SUCCESS: applied: " + self.filename)
+        if not self.args.skip_amend and not self.args.cleanup_after:
+            self.amend()
 
     def exec_command(self, command):
         return utility_exec_command(command, self.args.quiet)

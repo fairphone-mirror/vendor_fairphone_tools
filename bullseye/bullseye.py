@@ -123,7 +123,10 @@ if __name__ == "__main__":
         rollback()
 
     bulletin = SecurityBulletin(args, manifest)
-    bulletin.apply()
+    try:
+        bulletin.apply()
+    except (KeyboardInterrupt, EOFError):
+        print("[BE]: Received keyboard interrupt. Aborting.")
 
     if args.cleanup_after and args.apply_to_branch:
         print("Abandoning the target branch as requested.")
