@@ -53,7 +53,8 @@ $0 [-u|--url MANIFEST_URL] [-b|--manifest-branch] [-m|--manifest MANIFEST]
 [-nt|--new-tag NEW_TAG] [-rt|--remote-tag REMOTE_TAG]
 [-g|--groups "<group1>,..."] [-p|--projects "project1 project2"] [-d|--debug]
 [-v|--verbose] [-n|--dry-run] [-s|--skip-init] [--push-skip-validation]
-[--repo-url REPO_URL] [--depth REPO_DEPTH] [-j|--jobs REPO_NUM_JOBS] [-h|--help]
+[--repo-url REPO_URL] [--depth REPO_DEPTH] [--force-sync]
+[-j|--jobs REPO_NUM_JOBS] [-h|--help]
 
 
 Options:
@@ -145,6 +146,9 @@ Options:
                                   This is most useful with our custom parameter
                                   value \`--depth -1\` in repo to force
                                   unshallow checkouts of all projects.
+--force-sync                    : Pass "--force-sync" to repo sync, overwriting
+                                  local git directories that need to point to a
+                                  difference repo object directory.
 -j, --jobs                      : Number of jobs for repo sync and forall. Use
                                   this to speed up overall job execution. This
                                   can make logs unusable, so it's on 1 by
@@ -204,8 +208,12 @@ _init_projects()
     if [ -n "${REPO_DEPTH:-}" ]; then
         depth_params=(--depth "${REPO_DEPTH}")
     fi
+    local sync_params=()
     if [ -n "${REPO_NUM_JOBS:-}" ]; then
-        jobs_params=(--jobs "${REPO_NUM_JOBS}")
+        sync_params+=(--jobs "${REPO_NUM_JOBS}")
+    fi
+    if [ "${REPO_SYNC_FORCE_SYNC:-}" = true ]; then
+        sync_params+=(--force-sync)
     fi
 
     log_bold "Repo init:"
@@ -218,7 +226,7 @@ _init_projects()
         "${depth_params[@]}"
 
     log_bold "Repo sync:"
-    repo sync "${jobs_params[@]}" --current-branch --detach --no-tags \
+    repo sync "${sync_params[@]}" --current-branch --detach --no-tags \
         "${REPO_PROJECTS[@]}"
 }
 
@@ -610,6 +618,10 @@ while [ $# -gt 0 ]; do
             fi
             REPO_DEPTH="$2"
             shift 2
+            ;;
+        --force-sync)
+            REPO_SYNC_FORCE_SYNC=true
+            shift 1
             ;;
         -j|--jobs)
             if [ $# -lt 2 ]; then
