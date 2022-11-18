@@ -84,12 +84,6 @@ Options:
                                   branch to push to target gerrit.
 -nt, --new-tag NEW_TAG          : Name of a new tag to create and push.
 -rt, --remote-tag REMOTE_TAG    : Name of remote tag to fetch and import.
---remote-tag-fallback-new-tag NEW_TAG
-                                : Workaround for CodeLinaro: After migration
-                                  from CodeAurora, some Qualcomm public release
-                                  tags are not availale (yet). In that case,
-                                  create and push a new tag locally instead. Use
-                                  together with --new-tag-annotation-message.
 --new-tag-annotation-message MSG: When creating new tags (see options above),
                                   annotate it with '--annotate -m MSG'
 -pc, --push-current-remote-rev  : Push the remote revisions (tags or branchs)
@@ -362,31 +356,6 @@ _import_remote_tag()
 }
 
 
-# Fetch a remote tag and push to the target gerrit; fall back to locally created
-# tag if the source remote doesn't have the tag.
-#
-# Globals:
-#   NEW_TAG_ANNOTATION_MESSAGE
-#   PUSH_SKIP_VALIDATION
-#   REPO_PROJECT
-#   REPO_REMOTE
-#   TARGET_GERRIT_NAME
-#   VERBOSE
-# Arguments:
-#   new_tag    Name of the tag to create and push
-# Returns:
-#   None
-_import_remote_tag_with_new_tag_fallback()
-{
-    local tag="$1"
-
-    log_bold "TAG: Fetch, create if needed, and push ${tag}:"
-
-    repo_forall \
-        "fetch_and_push_tag_to_gerrit_fall_back_to_new_tag \"${tag}\""
-}
-
-
 # Push current remote revisions to the target gerrit
 #
 # Globals:
@@ -519,14 +488,6 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             REMOTE_TAG="$2"
-            shift 2
-            ;;
-        --remote-tag-fallback-new-tag)
-            if [ $# -lt 2 ]; then
-                _usage >&2
-                exit 1
-            fi
-            REMOTE_TAG_WITH_NEW_TAG_FALLBACK="$2"
             shift 2
             ;;
         --new-tag-annotation-message)
@@ -730,9 +691,4 @@ fi
 
 if [ -n "${REMOTE_TAG}" ] ; then
     _import_remote_tag "${REMOTE_TAG}"
-fi
-
-if [ -n "${REMOTE_TAG_WITH_NEW_TAG_FALLBACK}" ] ; then
-    _import_remote_tag_with_new_tag_fallback \
-        "${REMOTE_TAG_WITH_NEW_TAG_FALLBACK}"
 fi
