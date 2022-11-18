@@ -513,6 +513,7 @@ push_tag_to_gerrit()
 #
 # Globals:
 #   DRY_RUN
+#   PUSH_BRANCH_PREFIX
 #   PUSH_SKIP_VALIDATION
 #   REPO_REMOTE
 #   TARGET_GERRIT_NAME
@@ -530,6 +531,10 @@ push_current_remote_revision()
         log_e "Cannot push current revision on project ${REPO_PROJECT};" \
             "cannot resolve target reference."
     fi
+    if [[ "${target_ref}" == refs/heads/* ]]; then
+        local branch_name="${target_ref/refs\/heads\//}"
+        target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
+    fi
     _git_push "${REPO_LREV}:${target_ref}"
 }
 
@@ -537,6 +542,8 @@ push_current_remote_revision()
 # Push the remote revision that the manifest is currently pointing to.
 #
 # Globals:
+#   DRY_RUN
+#   PUSH_BRANCH_PREFIX
 #   REPO_PROJECT
 #   REPO_REMOTE
 #   REPO_UPSTREAM
@@ -553,9 +560,9 @@ push_current_upstream_revision()
             "a (release) manifest that has 'upstream' attributes defined."
     fi
 
-    local target_ref
+    local upstream_ref
     local result=0
-    target_ref=$(_qualify_remote_ref "${REPO_UPSTREAM}") || result=$?
+    upstream_ref=$(_qualify_remote_ref "${REPO_UPSTREAM}") || result=$?
     if [ "${result}" -ne 0 ]; then
         log_e "Cannot push upstream revision on project ${REPO_PROJECT};" \
             "cannot resolve target reference ${REPO_UPSTREAM}."
@@ -563,19 +570,23 @@ push_current_upstream_revision()
 
     # remove_shallow_clone works on REPO_RREV, so we can't use it here.
     if [ -f .git/shallow ] ; then
-        _git_fetch "${target_ref}:${target_ref}"
+        _git_fetch "${upstream_ref}:${upstream_ref}"
     fi
 
     local src_ref
-    if [[ "${target_ref}" == refs/tags/* ]]; then
-        src_ref="${target_ref}"
-    elif [[ "${target_ref}" == refs/heads/* ]]; then
+    local target_ref
+    if [[ "${upstream_ref}" == refs/tags/* ]]; then
+        src_ref="${upstream_ref}"
+        target_ref="${upstream_ref}"
+    elif [[ "${upstream_ref}" == refs/heads/* ]]; then
+        local branch_name="${upstream_ref/refs\/heads\//}"
         # See case of SC2030 above.
         # shellcheck disable=SC2031
-        src_ref="${REPO_REMOTE}/${target_ref/refs\/heads\//}"
+        src_ref="${REPO_REMOTE}/${branch_name}"
+        target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
     else
         log_e "Can't resolve source ref from ${REPO_UPSTREAM}, resolved to" \
-            "${target_ref}."
+            "${upstream_ref}."
     fi
 
     _git_push "${src_ref}:${target_ref}"

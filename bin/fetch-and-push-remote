@@ -33,6 +33,7 @@ export TARGET_GERRIT_PARENT_PROJECT="Acl/Android"
 export DEBUG=
 export DRY_RUN=false
 export NEW_TAG_ANNOTATION_MESSAGE=
+export PUSH_BRANCH_PREFIX=
 export PUSH_SKIP_VALIDATION=false
 export TRY_QUALIFYING_REFS=false
 
@@ -69,6 +70,8 @@ Usage:
 $0 [-u|--url MANIFEST_URL] [-b|--manifest-branch] [-m|--manifest MANIFEST]
 [-nb|--new-branch NEW_BRANCH] [-rb|--remote-branch REMOTE_BRANCH TARGET_BRANCH]
 [-nt|--new-tag NEW_TAG] [-rt|--remote-tag REMOTE_TAG]
+[--push-current-remote-rev|--push-current-upstream-rev]
+[--push-with-branch-prefix PUSH_BRANCH_PREFIX]
 [-g|--groups "<group1>,..."] [-p|--projects "project1 project2"] [-d|--debug]
 [-n|--dry-run] [-s|--skip-init] [--push-skip-validation] [--repo-url REPO_URL]
 [--depth REPO_DEPTH] [--force-sync] [-j|--jobs REPO_NUM_JOBS] [-h|--help]
@@ -108,12 +111,20 @@ Options:
                                   project. This allows to push the current state
                                   when different tags or branches are used
                                   across projects.
+                                  See also --push-with-branch-prefix.
 --push-current-upstream-rev     : Push revisions that are listed as 'upstream'
                                   in the manifest xml attributes. This allows
                                   syncing from a release manifest (with
                                   'revision' attribute pointing to commit
                                   sha1's) that also defines upstream branches in
                                   the 'upstream' attributes.
+                                  See also --push-with-branch-prefix.
+--push-with-branch-prefix PUSH_BRANCH_PREFIX
+                                : Prepend "PUSH_BRANCH_PREFIX" to branch names
+                                  when importing upstream branches. Allows
+                                  grouping various upstream under one naming
+                                  scheme that's easy to match, e.g., for Gerrit
+                                  ACLs. Example: "clo/" for CodeLinaro branches.
 --try-qualifying-refs           : When using "--push-current-remote-rev" and
                                   manifest (remote) revisions are unqualified,
                                   query remote heads and tags to find the
@@ -374,6 +385,7 @@ _import_remote_tag()
 #
 # Globals:
 #   DRY_RUN
+#   PUSH_BRANCH_PREFIX
 #   PUSH_SKIP_VALIDATION
 #   REPO_PROJECT
 #   REPO_REMOTE
@@ -397,6 +409,7 @@ _push_current_remote_revisions()
 # Push current upstream revisions to the target gerrit
 #
 # Globals:
+#   PUSH_BRANCH_PREFIX
 #   PUSH_SKIP_VALIDATION
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
@@ -518,6 +531,10 @@ while [ $# -gt 0 ]; do
         --push-current-upstream-rev)
             PUSH_CURRENT_UPSTREAM_REVISION=true
             shift 1
+            ;;
+        --push-with-branch-prefix)
+            PUSH_BRANCH_PREFIX="$2"
+            shift 2
             ;;
         --try-qualifying-refs)
             export TRY_QUALIFYING_REFS=true
