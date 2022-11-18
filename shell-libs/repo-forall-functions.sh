@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Copyright 2018-2021 Fairphone B.V.
+# Copyright 2018-2022 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,53 +14,23 @@
 # limitations under the License.
 #
 
-# repo forall -c environment:
-# pwd is the project's working directory. If the current client is a
-# mirror client, then pwd is the Git repository.
-#
-# REPO_PROJECT is set to the unique name of the project.
-#
-# REPO_PATH is the path relative the root of the client.
-#
-# REPO_REMOTE is the name of the remote system from the manifest.
-#
-# REPO_LREV is the name of the revision from the manifest, translated to a
-# local tracking branch. If you need to pass the manifest revision to a
-# locally executed git command, use REPO_LREV.
-#
-# REPO_RREV is the name of the revision from the manifest, exactly as
-# written in the manifest.
-#
-# REPO_COUNT is the total number of projects being iterated.
-#
-# REPO_I is the current (1-based) iteration count. Can be used in
-# conjunction with REPO_COUNT to add a simple progress indicator to your
-# command.
-#
-# REPO__* are any extra environment variables, specified by the
-# "annotation" element under any project element. This can be useful for
-# differentiating trees based on user-specific criteria, or simply
-# annotating tree details.#
+# repo forall -c environment: Refer to the `repo` tool documentation for details
+# about REPO_* variables that are used below.
 #
 #
 # Globals:
 # SHELL_LIBS
 
 set -e
+set -u
 
 # Includes:
 . "${SHELL_LIBS}/utils.sh"
 
 
 # Environment variables:
-VERBOSE="${VERBOSE:-}"
 DEBUG="${DEBUG:-}"
-DRY_RUN="${DRY_RUN:-}" #'--dry-run'. If set, run ssh/git commands without modify remote.
-
-PUSH_SKIP_VALIDATION="${PUSH_SKIP_VALIDATION:-false}"
-TARGET_GERRIT_NAME="${TARGET_GERRIT_NAME:-fairphone}"
-TARGET_GERRIT_URL="${TARGET_GERRIT_URL:-review.fairphone.software}"
-TARGET_GERRIT_PORT="${TARGET_GERRIT_PORT:-29418}"
+DRY_RUN="${DRY_RUN:-false}" # If set to true, run ssh/git commands without modify remote.
 
 
 # Check if a reference exists on project remote.
@@ -198,7 +168,6 @@ _local_ref_exists()
 # Globals:
 #   REPO_PROJECT
 #   REPO_REMOTE
-#   VERBOSE
 # Arguments:
 #   ref_spec    Specifies which refs to fetch and which local refs to update.
 # Returns:
@@ -212,9 +181,6 @@ _git_fetch()
     if [ -f .git/shallow ] ; then
         log_i "Removing shallow clone for ${REPO_PROJECT}"
         args+=(--unshallow)
-    fi
-    if [ -n "${VERBOSE}" ]; then
-        args+=("${VERBOSE}")
     fi
 
     local result=0
@@ -245,10 +211,10 @@ _git_push()
     local ref_spec="$1"
 
     local args=()
-    if [ -n "${DRY_RUN}" ]; then
-        args+=("${DRY_RUN}")
+    if [ "${DRY_RUN}" = true ]; then
+        args+=(--dry-run)
     fi
-    if [ "${PUSH_SKIP_VALIDATION:-}" = true ]; then
+    if [ "${PUSH_SKIP_VALIDATION}" = true ]; then
         args+=(-o skip-validation)
     fi
 
@@ -330,7 +296,7 @@ add_git_remote()
 #   None
 add_project_to_gerrit()
 {
-    if [ -z "${TARGET_GERRIT_PARENT_PROJECT:-}" ]; then
+    if [ -z "${TARGET_GERRIT_PARENT_PROJECT}" ]; then
         # Don't set a default for this rather dangerous parameter. It must be
         # set in the calling code.
         log_e "TARGET_GERRIT_PARENT_PROJECT not defined."
@@ -340,7 +306,7 @@ add_project_to_gerrit()
         return
     fi
 
-    if [ -z "${DRY_RUN}" ] ; then
+    if [ "${DRY_RUN}" != true ] ; then
         local result=0
         _ssh_gerrit create-project "${REPO_PROJECT}" \
             -p "${TARGET_GERRIT_PARENT_PROJECT}" || result=$?
@@ -362,7 +328,6 @@ add_project_to_gerrit()
 # Globals:
 #   REPO_PROJECT
 #   REPO_REMOTE
-#   VERBOSE
 # Arguments:
 #   from_ref    The explicit ref path of the ref to fetch.
 #   to_ref      The explicit ref path of where to save the ref.
@@ -413,7 +378,6 @@ fetch_remote_branch()
 # Globals:
 #   REPO_PROJECT
 #   REPO_REMOTE
-#   VERBOSE
 # Arguments:
 #   tag
 # Returns:
@@ -431,7 +395,6 @@ fetch_remote_tag()
 #   REPO_PROJECT
 #   REPO_REMOTE
 #   REPO_RREV
-#   VERBOSE
 # Arguments:
 #   None
 # Returns:
@@ -456,12 +419,12 @@ remove_shallow_clone()
 create_new_tag()
 {
     local tag="${1:-}"
-    if [ -z "${tag:-}" ]; then
+    if [ -z "${tag}" ]; then
         log_e 'Missing tag parameter'
     fi
 
     local extra_params=()
-    if [ -n "${NEW_TAG_ANNOTATION_MESSAGE:-}" ]; then
+    if [ -n "${NEW_TAG_ANNOTATION_MESSAGE}" ]; then
         log_i "Creating tag with annotation: ${NEW_TAG_ANNOTATION_MESSAGE}"
         extra_params+=(
             --annotate
@@ -533,7 +496,7 @@ push_branch_to_gerrit()
 push_tag_to_gerrit()
 {
     local tag="${1:-}"
-    if [ -z "${tag:-}" ]; then
+    if [ -z "${tag}" ]; then
         log_e 'Missing tag parameter'
     fi
 
@@ -579,7 +542,6 @@ push_current_remote_revision()
 #   REPO_UPSTREAM
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
-#   VERBOSE
 # Arguments:
 #   None
 # Returns:
