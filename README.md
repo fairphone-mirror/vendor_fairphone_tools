@@ -11,6 +11,8 @@ A collection of tools developed at Fairphone related to Android development:
 - Installable tools live in their own directory:
   - `bullseye`: Script to check and apply security patches from Android Security
     Bulletins.
+  - `gdrive-client`: Minimal Google Drive client for uploading files via service
+    accounts.
   - `lava`: tools to interact with LAVA, the automated testing system.
   - `jira`: Script to import CSV defined configuration into the Fairphone JIRA
     instance. The script can create users, groups and components. Run
