@@ -19,17 +19,19 @@ A collection of tools developed at Fairphone related to Android development:
 See the individual tools help (`--help`) or projects README for installation
 and usage.
 
-TODO: Migrate the LAVA tools in `lava` to an installable Python package.
-
 
 ## Developing
 
 Code style, linters, and formatters must be used before submitting any new tool
 or patchset. Maximal line lengths are fixed to 80 characters.
 
-Install the selected toolset within a Python 3.6 (virtual) environment:
+Install the selected toolset within a Python 3.8 or newer (virtual) environment:
 
-    $ pip3 install -r requirements-dev.txt
+```bash
+virtualenv -p python3 .venv/fp-tools
+. .venv/fp-tools/bin/activate
+pip install -r requirements-dev.txt
+```
 
 We detail below the recommendations (read: requirements) per language and how
 to run the tools in a standalone fashion.
@@ -41,22 +43,28 @@ to run the tools in a standalone fashion.
 Follow what the [Bashate](https://github.com/openstack-dev/bashate) style
 checker recommends.
 
-    $ bashate --verbose <file>
+```bash
+bashate --verbose <file>
+```
 
 ### Python (.py)
 
-*Note:* Python 3.6 is the current development choice.
+*Note:* Python 3.8 is the current development choice.
 
 Let [Black](https://black.readthedocs.io) format Python files for you.
 
-    $ black <file>
+```bash
+black <file>
+```
 
 Trust that the linting tools ([flake8](http://flake8.pycqa.org/en/latest/) and
 [pylint](https://pylint.readthedocs.io/en/latest/)) know better and follow their
 advice.
 
-    $ flake8 <file>
-    $ pylint <file>
+```bash
+flake8 <file>
+pylint <file>
+```
 
 Additionally, run [mypy](http://mypy-lang.org/) for validating type hinting.
 However, this does not fit in all contexts and mypy has limitations in specific
@@ -64,10 +72,12 @@ situations. Consider using type hints unless it is too hard of a burden. If
 using type hints, also consider using `mypy`'s strict mode. It provides extra
 checks, including calls from typed contexts to untyped ones etc.
 
-    $ mypy [--strict] <file>
+```bash
+mypy [--strict] <file>
+```
 
 
 ## License
 
-The project is made available under the terms of the Apache 2.0
-license. See [LICENSE](LICENSE) for details.
+The project is made available under the terms of the Apache 2.0 license. See
+[LICENSE](LICENSE) for details.
