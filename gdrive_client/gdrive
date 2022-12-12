@@ -34,15 +34,21 @@ Refer to the Google Drive (Python) API reference for details:
 """
 
 import argparse
+from io import FileIO
 import logging
 import os
 from pathlib import Path
+import sys
 from typing import Any, Dict, List, Optional, Union
 
 import google.auth  # type: ignore
 from googleapiclient.discovery import build, Resource  # type: ignore
 from googleapiclient.errors import HttpError  # type: ignore
-from googleapiclient.http import MediaUpload, MediaFileUpload  # type: ignore
+from googleapiclient.http import (  # type: ignore
+    MediaUpload,
+    MediaFileUpload,
+    MediaIoBaseDownload,
+)
 
 import log
 
@@ -143,6 +149,60 @@ def list_files(
         if page_token is None:
             break
     return files
+
+
+def list_files_strict(  # pylint: disable=too-many-arguments
+    service: Resource,
+    filename_match: Union[str, List[str]],
+    drive_id: Optional[str] = None,
+    query: Optional[str] = None,
+    max_entries: Optional[int] = None,
+    order_by: str = "recency",
+) -> List[Dict[str, str]]:
+    """List files, strictly filtered after fuzzy Google Drive search.
+
+    Exactly one of filename or filename_contains must be set.
+
+    Arguments:
+        (All arguments of list_files())
+        filename_match: Either of two: Full filename that result files must
+            match; or list of filename components that must all be included in
+            all result file name.
+
+    Returns:
+        Same results as list_files(), except for applying stricter filename
+        matching.
+    """
+    files = list_files(
+        service=service,
+        drive_id=drive_id,
+        query=query,
+        max_entries=max_entries,
+        order_by=order_by,
+    )
+
+    filtered_files = []
+    if isinstance(filename_match, str):
+        for file_entry in files:
+            # Match full filenames
+            if filename_match == file_entry["name"]:
+                filtered_files.append(file_entry)
+            else:
+                logger.debug(
+                    "Skipping mismatching fuzzy file match %s", file_entry
+                )
+    else:
+        assert isinstance(filename_match, list)
+        for file_entry in files:
+            # Ensure all components are included in all result filename.
+            if all(part in file_entry["name"] for part in filename_match):
+                filtered_files.append(file_entry)
+            else:
+                logger.debug(
+                    "Skipping mismatching fuzzy file match %s", file_entry
+                )
+
+    return filtered_files
 
 
 def create_file(
@@ -355,9 +415,10 @@ def debug_list_all_drive_contents(
             print(f"Files (maximum {max_entries} most recent):")
         else:
             print("Files:")
-        search_query = None
+        # Search includes trashed files by default.
+        search_query = "trashed = false"
         if folders_only:
-            search_query = f"mimeType='{MIMETYPE_GOOGLE_DRIVE_FOLDER}'"
+            search_query += f" and mimeType='{MIMETYPE_GOOGLE_DRIVE_FOLDER}'"
         files = list_files(
             service,
             drive_id,
@@ -434,6 +495,58 @@ def cmd_upload(args: argparse.Namespace, service: Resource) -> None:
             )
         else:
             upload_file(service=service, file_path=source, parent=args.parent)
+
+
+def cmd_download_file_by_name(
+    args: argparse.Namespace, service: Resource
+) -> None:
+    """Command entry point for "download_file_by_name"."""
+    # Search includes trashed files by default.
+    query_base = (
+        f"mimeType != '{MIMETYPE_GOOGLE_DRIVE_FOLDER}' and trashed = false"
+    )
+    if args.filename:
+        query_filename = f"name = '{args.filename}'"
+    else:
+        query_filename = " and ".join(
+            f"name contains '{part}'" for part in args.filename_contains
+        )
+    query = f"{query_base} and {query_filename}"
+
+    # Google Drive search is fuzzy. Filter by actual search queries.
+    files = list_files_strict(
+        service=service,
+        drive_id=args.drive_id,
+        query=query,
+        filename_match=args.filename
+        if args.filename
+        else args.filename_contains,
+    )
+
+    if not files:
+        logger.error("No matching file found.")
+        sys.exit(1)
+    if len(files) != 1:
+        logger.error("Multiple matching files found: %s", files)
+        sys.exit(1)
+
+    file_name = files[0]["name"]
+    file_id = files[0]["id"]
+    logger.info(
+        'Downloading file "%s" with id=%s to %s',
+        file_name,
+        file_id,
+        args.out_filepath,
+    )
+
+    request = service.files().get_media(fileId=file_id)
+    file = FileIO(args.out_filepath, mode="wb")
+    downloader = MediaIoBaseDownload(file, request)
+    done = False
+    while done is False:
+        status, done = downloader.next_chunk()
+        logger.debug("Downloaded %s%%.", int(status.progress() * 100))
+    logger.info("Download done.")
 
 
 def parse_cmdline_arguments() -> argparse.Namespace:
@@ -577,6 +690,46 @@ def parse_cmdline_arguments() -> argparse.Namespace:
             "My Drive's root."
         ),
         type=str,
+    )
+
+    parser_download_file_by_name = subparsers.add_parser(
+        "download_file_by_name",
+        help="Download a file by name, assuming it is unique under a parent.",
+    )
+    parser_download_file_by_name.set_defaults(func=cmd_download_file_by_name)
+    parser_download_file_by_name_filename_args = (
+        parser_download_file_by_name.add_mutually_exclusive_group(required=True)
+    )
+    parser_download_file_by_name_filename_args.add_argument(
+        "-n",
+        "--filename",
+        help=("Find files by unique filename."),
+        type=str,
+    )
+    parser_download_file_by_name_filename_args.add_argument(
+        "-c",
+        "--filename-contains",
+        help=(
+            "Find file with containing a string. If set multiple times, all of "
+            'the "contains" parameters must match.'
+        ),
+        type=str,
+        action="append",
+    )
+    parser_download_file_by_name.add_argument(
+        "-d",
+        "--drive-id",
+        help=(
+            'ID of the Google Drive to search within. Defaults to "My Drive".'
+        ),
+        type=str,
+    )
+    parser_download_file_by_name.add_argument(
+        "-o",
+        "--out-filepath",
+        help="Output filename or path to download the file to.",
+        type=str,
+        required=True,
     )
 
     args = parser.parse_args()
