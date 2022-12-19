@@ -223,13 +223,16 @@ _init_projects()
     if [ -n "${groups}" ]; then
         manifest_groups_params=("--groups=${groups}")
     fi
+    local sync_params=()
     if [ -n "${REPO_URL}" ]; then
         repo_url_params=(--repo-url "${REPO_URL}" --no-repo-verify)
+        # `repo sync` also does `repo selfupdate`, thus it also needs to know
+        # that this repo version might not be signed.
+        sync_params+=(--no-repo-verify)
     fi
     if [ -n "${REPO_DEPTH}" ]; then
         depth_params=(--depth "${REPO_DEPTH}")
     fi
-    local sync_params=()
     if [ -n "${REPO_NUM_JOBS}" ]; then
         sync_params+=(--jobs "${REPO_NUM_JOBS}")
     fi
