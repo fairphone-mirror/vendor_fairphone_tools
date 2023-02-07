@@ -34,6 +34,12 @@ class AndroidManifest:
     TAG_PROJECT = "project"
     TAG_INCLUDE_MANIFEST = "include"
     TAG_REMOVE_PROJECT = "remove-project"
+    IGNORED_TAGS = [
+        "#comment",
+        "#text",
+        "default",
+        "remote",
+    ]
 
     #: Match the AOSP project name in a Fairphone manifest (special prefixes)
     _AOSP_NAME_IN_FP_MANIFEST = re.compile(r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$")
@@ -102,6 +108,8 @@ class AndroidManifest:
                 self._resolve_manifest_list_projects(relative_include_path)
             elif node.nodeName == self.TAG_REMOVE_PROJECT:
                 self._remove_project(node)
+            elif node.nodeName not in self.IGNORED_TAGS:
+                raise ValueError(f"Can't parse manifest tag: {node.nodeName}")
 
     def _add_project(self, project_node):
         """Extract and store relevant properties of a project.
