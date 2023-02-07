@@ -15,9 +15,7 @@ class ProjectNotFoundError(Exception):
 
     def __init__(self, project):
         self.project = project
-        super(ProjectNotFoundError, self).__init__(
-            "Project not found: %s" % (project,)
-        )
+        super().__init__(f"Project not found: {project}")
 
 
 class AndroidManifest:
@@ -30,23 +28,15 @@ class AndroidManifest:
     """
 
     #: Match the AOSP project name in a Fairphone manifest (special prefixes)
-    _AOSP_NAME_IN_FP_MANIFEST = re.compile(
-        r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$"
-    )
+    _AOSP_NAME_IN_FP_MANIFEST = re.compile(r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$")
 
-    def __init__(
-        self, manifests_root_path: Path, relative_manifest_path: PurePath
-    ):
+    def __init__(self, manifests_root_path: Path, relative_manifest_path: PurePath):
         """Create an instance from an Android tree XML file."""
-        self._root = self._load_manifest(
-            manifests_root_path, relative_manifest_path
-        )
+        self._root = self._load_manifest(manifests_root_path, relative_manifest_path)
         self.projects = self._extract_projects(self._root)
 
     @classmethod
-    def _load_manifest(
-        cls, manifests_root_path: Path, relative_manifest_path: PurePath
-    ):
+    def _load_manifest(cls, manifests_root_path: Path, relative_manifest_path: PurePath):
         """Load a XML manifest.
 
         Arguments:
@@ -67,27 +57,21 @@ class AndroidManifest:
         try:
             root = xml.dom.minidom.parse(str(manifest_file))
         except (OSError, xml.parsers.expat.ExpatError) as exception:
-            raise ValueError(
-                "Error parsing manifest %s: %s" % (manifest_file, exception)
-            )
+            raise ValueError(f"Error parsing manifest {manifest_file}: {exception}") from exception
 
         if not root or not root.childNodes:
-            raise ValueError("No root node in %s" % (manifest_file,))
+            raise ValueError(f"No root node in {manifest_file}")
 
-        manifest_node = next(
-            (n for n in root.childNodes if n.nodeName == "manifest"), None
-        )
+        manifest_node = next((n for n in root.childNodes if n.nodeName == "manifest"), None)
         if not manifest_node:
-            raise ValueError("No <manifest> node in %s" % (manifest_file,))
+            raise ValueError(f"No <manifest> node in {manifest_file}")
 
         cls._resolve_manifest_includes(manifest_node, manifests_root_path)
 
         return manifest_node
 
     @classmethod
-    def _resolve_manifest_includes(
-        cls, manifest_node, manifests_root_path: Path
-    ):
+    def _resolve_manifest_includes(cls, manifest_node, manifests_root_path: Path):
         """Resolve include tags in Android manifests.
 
         Arguments:
@@ -101,9 +85,7 @@ class AndroidManifest:
         for node in manifest_node.childNodes:
             if node.nodeName == "include":
                 relative_include_path = node.getAttribute("name")
-                included_manifest = cls._load_manifest(
-                    manifests_root_path, relative_include_path
-                )
+                included_manifest = cls._load_manifest(manifests_root_path, relative_include_path)
                 for included_node in included_manifest.childNodes:
                     if included_node.nodeName == "project":
                         manifest_node.insertBefore(included_node, node)
@@ -149,7 +131,7 @@ class AndroidManifest:
                 name = cls._get_project_name(node)
 
                 if name in projects:
-                    raise ValueError("Duplicate project %s in manifest" % name)
+                    raise ValueError(f"Duplicate project {name} in manifest")
 
                 path = node.getAttribute("path") or name
                 projects[name] = path

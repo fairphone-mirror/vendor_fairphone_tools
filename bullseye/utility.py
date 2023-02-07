@@ -3,7 +3,5 @@ import os
 
 def exec_command(command, quiet=False):
     if quiet:
-        command = "( {command} ) 1>/dev/null 2>/dev/null".format(
-            command=command
-        )
+        command = f"( {command} ) 1>/dev/null 2>/dev/null"
     return os.system(command)

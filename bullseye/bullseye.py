@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
+
 import argparse
+from pathlib import Path
 
 from bulletin import SecurityBulletin
 from manifest import AndroidManifest
-from pathlib import Path
 from utility import exec_command
 
 
-args = None
-
-
 def make_arg_parser():
-    parser = argparse.ArgumentParser(
-        description="Apply or check for security bulletins."
-    )
+    parser = argparse.ArgumentParser(description="Apply or check for security bulletins.")
     parser.add_argument(
         "--aosp-root",
         required=True,
@@ -51,18 +47,14 @@ def make_arg_parser():
         help="Abandon the branch selected in --apply-to-branch after bullseye "
         "is done. This implies --skip-amend.",
     )
-    parser.add_argument(
-        "--skip-amend", action="store_true", help="Skip amend step"
-    )
+    parser.add_argument("--skip-amend", action="store_true", help="Skip amend step")
     parser.add_argument(
         "--skip-abandon",
         action="store_true",
         help="Skip the default behavior of abandoning and recreating the "
         "target repo branch before applying any patches.",
     )
-    parser.add_argument(
-        "--skip-patches", action="store_true", help="Skip the bulletin patches"
-    )
+    parser.add_argument("--skip-patches", action="store_true", help="Skip the bulletin patches")
     parser.add_argument(
         "--skip-snippets",
         action="store_true",
@@ -82,33 +74,25 @@ def make_arg_parser():
         "--ignore-n-leading",
         type=int,
         default=3,
-        help="Number of leading slashes to ignore from path of patches in ZIP "
-        "file. Default: 3.",
+        help="Number of leading slashes to ignore from path of patches in ZIP " "file. Default: 3.",
     )
-    parser.add_argument(
-        "--version", default="9.0.0", help="Android version (e.g. 9.0.0)."
-    )
+    parser.add_argument("--version", default="9.0.0", help="Android version (e.g. 9.0.0).")
     return parser
 
 
-def rollback():
-    print("Abandoning repo branch {}".format(args.apply_to_branch))
+def rollback(args):
+    print(f"Abandoning repo branch {args.apply_to_branch}")
     exec_command(
-        "( cd {root} && repo  abandon {branch_name})".format(
-            root=args.aosp_root, branch_name=args.apply_to_branch
-        ),
+        f"( cd {args.aosp_root} && repo  abandon {args.apply_to_branch})",
         args.quiet,
     )
 
 
-if __name__ == "__main__":
+def main():
     parser = make_arg_parser()
     args = parser.parse_args()
     if not args.apply_to_branch:
-        print(
-            "INFO: This is a dry run, because --apply-to-branch is not "
-            "specified."
-        )
+        print("INFO: This is a dry run, because --apply-to-branch is not specified.")
         if args.cleanup_after:
             print(
                 "WARNING: Argument --cleanup-after will be ignored, because"
@@ -120,7 +104,7 @@ if __name__ == "__main__":
         relative_manifest_path="../manifest.xml",
     )
     if args.apply_to_branch is not None and not args.skip_abandon:
-        rollback()
+        rollback(args)
 
     bulletin = SecurityBulletin(args, manifest)
     try:
@@ -130,4 +114,8 @@ if __name__ == "__main__":
 
     if args.cleanup_after and args.apply_to_branch:
         print("Abandoning the target branch as requested.")
-        rollback()
+        rollback(args)
+
+
+if __name__ == "__main__":
+    main()

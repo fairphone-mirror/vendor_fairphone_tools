@@ -6,7 +6,7 @@ from manifest import ProjectNotFoundError
 from utility import exec_command as utility_exec_command
 
 
-class SecurityPatch(object):
+class SecurityPatch:
     """Abstract representation of a Security Patch from a Security Bulletin."""
 
     def __init__(self, zip_file, filename, android_ids, manifest, args):
@@ -16,9 +16,7 @@ class SecurityPatch(object):
 
         if self.aosp_project_path in manifest.projects:
             self.project_rel_path = manifest.projects[self.aosp_project_path]
-            self.project_abs_path = os.path.join(
-                self.args.aosp_root, self.project_rel_path
-            )
+            self.project_abs_path = os.path.join(self.args.aosp_root, self.project_rel_path)
         else:
             raise ProjectNotFoundError(self.aosp_project_path)
 
@@ -37,9 +35,7 @@ class SecurityPatch(object):
         how to map this path to actual file system paths.
 
         """
-        dirs_to_skip = (
-            2 if self.args.use_old_format else self.args.ignore_n_leading
-        )
+        dirs_to_skip = 2 if self.args.use_old_format else self.args.ignore_n_leading
         return "/".join(filename.split("/")[dirs_to_skip:-1])
 
     def find_last_change_id(self):
@@ -73,12 +69,9 @@ class SecurityPatch(object):
                 self.aosp_project_path,
                 os.path.basename(self.filename),
             )
-        elif self.args.use_a_number:
+        if self.args.use_a_number:
             return self.find_issues_for_patch()
-        else:
-            return (
-                self.aosp_project_path + " " + os.path.basename(self.filename)
-            )
+        return self.aosp_project_path + " " + os.path.basename(self.filename)
 
     def check_and_apply(self):
         if not self.change_id:
@@ -111,25 +104,13 @@ class SecurityPatch(object):
     def rollback(self):
         print("[BE]:    Rolling back... " + self.filename)
         self.exec_command(
-            "( cd {path} && git am --abort && git reset --hard )".format(
-                path=self.project_abs_path
-            )
+            "( cd {path} && git am --abort && git reset --hard )".format(path=self.project_abs_path)
         )
-        self.exec_command(
-            "( cd {path} && git reset --hard )".format(
-                path=self.project_abs_path
-            )
-        )
-        self.exec_command(
-            "( cd {path} && repo sync .)".format(path=self.project_abs_path)
-        )
+        self.exec_command("( cd {path} && git reset --hard )".format(path=self.project_abs_path))
+        self.exec_command("( cd {path} && repo sync .)".format(path=self.project_abs_path))
 
     def amend(self):
-        print(
-            "[BE]: This patch addresses {} ".format(
-                self.find_issues_for_patch()
-            )
-        )
+        print("[BE]: This patch addresses {} ".format(self.find_issues_for_patch()))
         input("Press enter to continue and change the commit message.")
 
         os.system(
@@ -143,21 +124,20 @@ class SecurityPatch(object):
         print("[BE]:    Applying {}.".format(self.filename.split("/")[-1]))
         print("[BE]:      for Project {}.".format(self.aosp_project_path))
         ret_val = self.exec_command(
-                "( cd {path} && repo start {tmpbranchname} . ;"
-                " git am -3 {filename}  )".format(
-                    path=self.project_abs_path,
-                    tmpbranchname=self.args.apply_to_branch,
-                    filename="/tmp/" + self.filename,
-                )
+            "( cd {path} && repo start {tmpbranchname} . ;"
+            " git am -3 {filename}  )".format(
+                path=self.project_abs_path,
+                tmpbranchname=self.args.apply_to_branch,
+                filename="/tmp/" + self.filename,
             )
+        )
         if ret_val == 32768:
             # Received ctrl-C while executing the shell above. It's not
             # clearly documented where exactly this return value should
             # be coming from (repo start vs git am).
             raise KeyboardInterrupt
         if ret_val != 0:
-            print("[BE]:    FAIL: doesn't apply: %s. Error: %s." %
-                (self.filename, ret_val))
+            print("[BE]:    FAIL: doesn't apply: %s. Error: %s." % (self.filename, ret_val))
             self.rollback()
             return
 
@@ -222,9 +202,7 @@ class SecurityBulletin:
         r"(?P<extra>.*))?$"
     )
     #:
-    _ISSUE_MAPPING_FILENAME = re.compile(
-        r"patches/issue-mapping/ANDROID-(?P<android_id>\d+)"
-    )
+    _ISSUE_MAPPING_FILENAME = re.compile(r"patches/issue-mapping/ANDROID-(?P<android_id>\d+)")
 
     def __init__(self, args, manifest):
         self._args = args
@@ -273,11 +251,7 @@ class SecurityBulletin:
         patches = []
 
         for item in self._archive.namelist():
-            snippet_match = (
-                self.KERNEL_SNIPPETS_FILENAME_PATTERN.search(item)
-                if kernel
-                else False
-            )
+            snippet_match = self.KERNEL_SNIPPETS_FILENAME_PATTERN.search(item) if kernel else False
             if snippet_match:
                 try:
                     patches.append(
@@ -294,11 +268,7 @@ class SecurityBulletin:
                     )
                 except ProjectNotFoundError as e:
                     print("[BE]: WARNING: {}".format(e))
-            elif (
-                platform
-                and "android-{}".format(android_version) in item
-                and ".patch" in item
-            ):
+            elif platform and "android-{}".format(android_version) in item and ".patch" in item:
                 issues = self._issue_mapping.get(item, None)
                 # TODO: `issues` will always be None, also before the latest
                 # refactoring.
