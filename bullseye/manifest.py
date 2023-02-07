@@ -19,7 +19,10 @@ class ProjectNotFoundError(Exception):
 
 
 class AndroidManifest:
-    """A simple wrapper around an Android tree manifest.
+    """Wrapper around an Android tree manifest.
+
+    This class extracts projects of an Android manifest XML; it parses manifest include tags as well
+    as project removal tags in line with the logic of the `repo` tool.
 
     Attributes:
         projects: The mapping of AOSP project names to the checked-out project
@@ -27,116 +30,123 @@ class AndroidManifest:
 
     """
 
+    TAG_MANIFEST = "manifest"
+    TAG_PROJECT = "project"
+    TAG_INCLUDE_MANIFEST = "include"
+    TAG_REMOVE_PROJECT = "remove-project"
+
     #: Match the AOSP project name in a Fairphone manifest (special prefixes)
     _AOSP_NAME_IN_FP_MANIFEST = re.compile(r"^((fp2|fp2-dev)/)?(?P<name>(kernel|platform)/.*)$")
 
     def __init__(self, manifests_root_path: Path, relative_manifest_path: PurePath):
         """Create an instance from an Android tree XML file."""
-        self._root = self._load_manifest(manifests_root_path, relative_manifest_path)
-        self.projects = self._extract_projects(self._root)
+        self._manifests_root_path = manifests_root_path
+        self.projects = {}
+        self._resolve_manifest_list_projects(relative_manifest_path)
+
+        # Add self-reference to the manifest project, as done in AOSP. We usually don't have these
+        # entries in Fairphone manifests, but they are relevant when looking for manifest patches.
+        # Add both AOSP and Fairphone manifest project name for convenience.
+        self.projects["manifest"] = ".repo/manifests"
+        self.projects["platform/manifest"] = ".repo/manifests"
 
     @classmethod
-    def _load_manifest(cls, manifests_root_path: Path, relative_manifest_path: PurePath):
+    def _load_manifest_file(cls, manifest_file_path: Path):
         """Load a XML manifest.
 
         Arguments:
-            manifests_root_path: Path of the manifests git repository in the
-                tree (usually AOSP_ROOT/.repo/manifests). This is used to
-                resolve include directives in manifests.
-            relative_manifest_path: Path of the manifest to parse relative to
-                the manifest_root_path.
+            manifest_file_path: Path of the manifest XML file to load.
         Returns:
-            The first XML node describing the manifest content, with included
-                manifests recursively resolved.
+            The first XML node describing the manifest content.
         Raises:
             ValueError: If the manifest is a malformed XML file or if the
                 manifest node is missing.
 
         """
-        manifest_file = manifests_root_path / relative_manifest_path
         try:
-            root = xml.dom.minidom.parse(str(manifest_file))
+            root = xml.dom.minidom.parse(str(manifest_file_path))
         except (OSError, xml.parsers.expat.ExpatError) as exception:
-            raise ValueError(f"Error parsing manifest {manifest_file}: {exception}") from exception
+            raise ValueError(
+                f"Error parsing manifest {manifest_file_path}: {exception}"
+            ) from exception
 
         if not root or not root.childNodes:
-            raise ValueError(f"No root node in {manifest_file}")
+            raise ValueError(f"No root node in {manifest_file_path}")
 
-        manifest_node = next((n for n in root.childNodes if n.nodeName == "manifest"), None)
+        manifest_node = next((n for n in root.childNodes if n.nodeName == cls.TAG_MANIFEST), None)
         if not manifest_node:
-            raise ValueError(f"No <manifest> node in {manifest_file}")
-
-        cls._resolve_manifest_includes(manifest_node, manifests_root_path)
+            raise ValueError(f"No <{cls.TAG_MANIFEST}> node in {manifest_file_path}")
 
         return manifest_node
 
-    @classmethod
-    def _resolve_manifest_includes(cls, manifest_node, manifests_root_path: Path):
-        """Resolve include tags in Android manifests.
+    def _resolve_manifest_list_projects(self, relative_manifest_path: PurePath):
+        """Resolve effective project list starting from a (sub-)manifest.
+
+        Update self's effective project list based on a the contents of
+        the manifest at relative_manifest_path. Include sub-manifests
+        recursively, apply project removals.
 
         Arguments:
-            manifest_node: <manifest> node of the manifest to process. It will
-                be processed in place.
-            manifests_root_path: Path of the manifests git repository in the
-                tree (usually AOSP_ROOT/.repo/manifests). This is used to
-                resolve include directives in manifests.
-
+            relative_manifest_path: Path of the manifest to parse relative to
+                self's initial root path.
         """
+        manifest_node = self._load_manifest_file(self._manifests_root_path / relative_manifest_path)
         for node in manifest_node.childNodes:
-            if node.nodeName == "include":
+            if node.nodeName == self.TAG_PROJECT:
+                self._add_project(node)
+            elif node.nodeName == self.TAG_INCLUDE_MANIFEST:
                 relative_include_path = node.getAttribute("name")
-                included_manifest = cls._load_manifest(manifests_root_path, relative_include_path)
-                for included_node in included_manifest.childNodes:
-                    if included_node.nodeName == "project":
-                        manifest_node.insertBefore(included_node, node)
-                manifest_node.removeChild(node)
+                # Process included manifest and extract its projects as well. Don't bother
+                # actually merging its structure into the current XML; we don't need that merged
+                # XML tree, only the effective projects.
+                self._resolve_manifest_list_projects(relative_include_path)
+            elif node.nodeName == self.TAG_REMOVE_PROJECT:
+                self._remove_project(node)
 
-    @classmethod
-    def _extract_projects(cls, root):
-        """Extract the projects from an Android tree XML manifest.
+    def _add_project(self, project_node):
+        """Extract and store relevant properties of a project.
 
-        The Fairphone manifests have changed some project names by adding the
-        prefix "fp2/" to them: "fp2/kernel/*", "fp2/platform/*", "fp2/vendor/*".
-        Vendor projects are, by definition, not going to be advertised in the
-        original Android manifest. Kernel and platform projects are in the AOSP
-        manifests and can thus be targeted by security bulletins. The Fairphone
-        prefix is removed to make the projects names match those from the AOSP
-        manifest.
-
-        The Fairphone Sibon manifests are using "fp2-dev/" in place of "fp2/".
-        They are also handled and removed here.
-
-        Another exception is the manifest project itself. The Fairphone
-        manifests do not include a self reference like the AOSP manifests do.
-        This is worked around by pointing to the checked-out manifests project.
+        This also handles Fairphone-specific differences compared to AOSP manifests:
+        * Legacy project names are prefixed with "fp2/": "fp2/kernel/*", "fp2/platform/*",
+          "fp2/vendor/*". Vendor projects are, by definition, not going to be advertised in the
+          original Android manifest. Kernel and platform projects are in the AOSP manifests and can
+          thus be targeted by security bulletins. The Fairphone prefix is removed to make the
+          projects names match those from the AOSP manifest.
+        * Legacy Fairphone Sibon manifests are using "fp2-dev/" in place of "fp2/". They are also
+          handled and removed here.
 
         Arguments:
-            root: The XML root node describing the manifest.
-        Returns:
-            The mapping of project names to real project paths (the check-outs).
+            project_node: XML <project> node from a manifest file.
         Raises:
-            ValueError: If the manifest is a malformed XML file, if the
-            manifest node is missing, or if a project name appears more than
-            once.
-
+            ValueError: If the project node is invalid or if the project (same name) was already
+            added.
         """
-        # The Fairphone manifests do not include self-references, add them here
-        projects = {
-            "manifest": ".repo/manifests",
-            "platform/manifest": ".repo/manifests",
-        }
+        name = self._get_project_name(project_node)
+        if name in self.projects:
+            raise ValueError(f"Duplicate project {name} in manifest")
 
-        for node in root.childNodes:
-            if node.nodeName == "project":
-                name = cls._get_project_name(node)
+        path = project_node.getAttribute("path") or name
+        self.projects[name] = path
 
-                if name in projects:
-                    raise ValueError(f"Duplicate project {name} in manifest")
+    def _remove_project(self, project_node):
+        """Drop a project according to a 'remove-project' node.
 
-                path = node.getAttribute("path") or name
-                projects[name] = path
+        Follow the logic of the 'repo' tool to identify and drop a project from a manifest project
+        list.
 
-        return projects
+        Arguments:
+            project_node: XML <project> node from a manifest file.
+        Raises:
+            ValueError: If the project node is invalid or if the project to remove wasn't added
+            before.
+        """
+        name = self._get_project_name(project_node)
+        try:
+            del self.projects[name]
+        except KeyError as e:
+            raise ValueError(
+                f"Project {name} requested to be removed but wasn't added before."
+            ) from e
 
     @classmethod
     def _get_project_name(cls, node):
