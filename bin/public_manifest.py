@@ -49,14 +49,15 @@ PROJECT_FOR_INTERNAL_ONLY = [
 ]
 
 
-def generate_public_manifest(args: argparse.Namespace):
-    """Generate a public manifest based on an internal one."""
-    # Clean the output while parsing (remove whitespace etc.)
-    parser = etree.XMLParser(remove_comments=True, remove_blank_text=True)
-    tree = etree.parse(args.reference_manifest, parser=parser)
-
-    # Replace remote definition by the one needed for public
+def _adjust_remote_to_public(tree: etree.ElementTree):
+    """Replace remote definition by the one needed for public."""
     remote_element = tree.find("remote")
+    if remote_element is None:
+        # In case it's not the main file, but some snippet (used via `include` directive), it's
+        # expected to not have remotes.
+        __log__.info("Manifest file doesn't have any remotes.")
+        return
+
     remote_element.clear()
     for key, value in PUBLIC_MANIFEST_REMOTE.items():
         remote_element.set(key, value)
@@ -65,6 +66,15 @@ def generate_public_manifest(args: argparse.Namespace):
     for remote in tree.findall("remote"):
         if remote != remote_element:
             remote.getparent().remove(remote)
+
+
+def generate_public_manifest(args: argparse.Namespace):
+    """Generate a public manifest based on an internal one."""
+    # Clean the output while parsing (remove whitespace etc.)
+    parser = etree.XMLParser(remove_comments=True, remove_blank_text=True)
+    tree = etree.parse(args.reference_manifest, parser=parser)
+
+    _adjust_remote_to_public(tree)
 
     # Remove projects we don't publish
     for project in tree.findall("project"):
