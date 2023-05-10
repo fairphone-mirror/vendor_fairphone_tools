@@ -39,6 +39,7 @@ class AndroidManifest:
         "#text",
         "default",
         "remote",
+        "repo-hooks",
     ]
 
     #: Match the AOSP project name in a Fairphone manifest (special prefixes)
