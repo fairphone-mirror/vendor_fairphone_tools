@@ -36,9 +36,7 @@ def compute_level(verbose: int, quiet: int) -> int:
     return LEVELS[index]
 
 
-def configure_logger(
-    name: Text, stream: IO[str], verbose: int, quiet: int
-) -> None:
+def configure_logger(name: Text, stream: IO[str], verbose: int, quiet: int) -> None:
     """Create handler for logging to an IO stream.
 
     :param Text name:

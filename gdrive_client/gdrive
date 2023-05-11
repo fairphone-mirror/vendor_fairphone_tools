@@ -18,11 +18,10 @@
 
 """Minimal Google Drive service account client.
 
-Command line client for uploading files and folder to a Google Drive folder via
-a Google service account. The client supports both regular personal drives ("My
-Drive") as well as team drives. It is designed for scripting and automation,
-thus working with a service account only. It is not intended to work as OAuth
-client.
+Command line client for uploading files and folder to a Google Drive folder via a Google service
+account. The client supports both regular personal drives ("My Drive") as well as team drives. It is
+designed for scripting and automation, thus working with a service account only. It is not intended
+to work as OAuth client.
 
 To use this client:
 * Set up a Google Service account and give it access to required Drives.
@@ -104,10 +103,10 @@ def list_files(
 
     Arguments:
         service: Google Drive service resource object
-        drive_id: Optional. ID of the Google drive to query. Default to the
-            accounts own drive, "My Drive".
-        query: Optional. A query for filtering the file results. See Drive API
-            reference for details.
+        drive_id: Optional. ID of the Google drive to query. Default to the accounts own drive, "My
+            Drive".
+        query: Optional. A query for filtering the file results. See Drive API reference for
+            details.
         max_entries: Optional. Restrict number of files returned.
         order_by: Choose ordering for returned results.
 
@@ -166,13 +165,11 @@ def list_files_strict(  # pylint: disable=too-many-arguments
 
     Arguments:
         (All arguments of list_files())
-        filename_match: Either of two: Full filename that result files must
-            match; or list of filename components that must all be included in
-            all result file name.
+        filename_match: Either of two: Full filename that result files must match; or list of
+            filename components that must all be included in all result file name.
 
     Returns:
-        Same results as list_files(), except for applying stricter filename
-        matching.
+        Same results as list_files(), except for applying stricter filename matching.
     """
     files = list_files(
         service=service,
@@ -189,9 +186,7 @@ def list_files_strict(  # pylint: disable=too-many-arguments
             if filename_match == file_entry["name"]:
                 filtered_files.append(file_entry)
             else:
-                logger.debug(
-                    "Skipping mismatching fuzzy file match %s", file_entry
-                )
+                logger.debug("Skipping mismatching fuzzy file match %s", file_entry)
     else:
         assert isinstance(filename_match, list)
         for file_entry in files:
@@ -199,9 +194,7 @@ def list_files_strict(  # pylint: disable=too-many-arguments
             if all(part in file_entry["name"] for part in filename_match):
                 filtered_files.append(file_entry)
             else:
-                logger.debug(
-                    "Skipping mismatching fuzzy file match %s", file_entry
-                )
+                logger.debug("Skipping mismatching fuzzy file match %s", file_entry)
 
     return filtered_files
 
@@ -218,13 +211,13 @@ def create_file(
     Arguments:
         service: Google Drive service resource object
         name: User-visible name of the new Drive folder
-        mime_type: Optional. MIME_TYPE of the created file. By default Google
-            Drive will guess the type; see API reference for details.
-        parent: Optional. ID of the parent folder. By default, the new file
-            will be put into the root folder of the account's "My Drive".
-        media_body: Optional. The filename of the media request body, or an
-            instance of a MediaUpload object. If this is None, an empty file
-            will be created. See API reference for details.
+        mime_type: Optional. MIME_TYPE of the created file. By default Google Drive will guess the
+            type; see API reference for details.
+        parent: Optional. ID of the parent folder. By default, the new file will be put into the
+            root folder of the account's "My Drive".
+        media_body: Optional. The filename of the media request body, or an instance of a
+            MediaUpload object. If this is None, an empty file will be created. See API reference
+            for details.
 
     Returns:
         ID of the created file in the Google Drive.
@@ -250,16 +243,14 @@ def create_file(
     return fields["id"]
 
 
-def create_folder(
-    service: Resource, name: str, parent: Optional[str] = None
-) -> str:
+def create_folder(service: Resource, name: str, parent: Optional[str] = None) -> str:
     """Create a folder in a Google Drive.
 
     Arguments:
         service: Google Drive service resource object
         name: User-visible name of the new Drive folder
-        parent: Optional. ID of the parent folder. By default, the new folder
-            will be put into the root folder of the account's "My Drive".
+        parent: Optional. ID of the parent folder. By default, the new folder will be put into the
+            root folder of the account's "My Drive".
 
     Returns:
         ID of the created folder in the Google Drive.
@@ -283,10 +274,10 @@ def upload_file(
     Arguments:
         service: Google Drive service resource object
         file_path: Path of the local source file to upload.
-        upload_name: Optional. User-visible name of the uploaded file. Defaults
-            to the name of the source file.
-        parent: Optional. ID of the parent folder. By default, the new file
-            will be put into the root folder of the account's "My Drive".
+        upload_name: Optional. User-visible name of the uploaded file. Defaults to the name of the
+            source file.
+        parent: Optional. ID of the parent folder. By default, the new file will be put into the
+            root folder of the account's "My Drive".
 
     Returns:
         ID of the created folder in the Google Drive.
@@ -324,14 +315,14 @@ def upload_folder_recursively(
 ) -> str:
     """Upload a local folder into a Google Drive parent folder.
 
-    Upload a local folder recursively into a Google Drive parent folder. Ignore
-    all symlinks and special files.
+    Upload a local folder recursively into a Google Drive parent folder. Ignore all symlinks and
+    special files.
 
     Arguments:
         service: Google Drive service resource object
         folder_path: Local folder path to upload.
-        parent: Parent Google drive folder id (fileID) to upload into. If None,
-            upload to My Drive's root folder.
+        parent: Parent Google drive folder id (fileID) to upload into. If None, upload to My Drive's
+            root folder.
 
     Returns:
         fileId of root of the uploaded folder structure.
@@ -367,21 +358,15 @@ def upload_folder_recursively(
         elif entry.is_file():
             files.append(entry)
         else:
-            logger.warning(
-                "Ignoring special file: %s (Could be device, FIFO, etc.)", entry
-            )
+            logger.warning("Ignoring special file: %s (Could be device, FIFO, etc.)", entry)
 
     for file in files:
         upload_file(service=service, file_path=file, parent=current_dir_file_id)
 
     for sub_dir in sub_dirs:
-        upload_folder_recursively(
-            service=service, folder_path=sub_dir, parent=current_dir_file_id
-        )
+        upload_folder_recursively(service=service, folder_path=sub_dir, parent=current_dir_file_id)
 
-    logger.info(
-        "Folder upload done: %s to id=%s", str(folder_path), current_dir_file_id
-    )
+    logger.info("Folder upload done: %s to id=%s", str(folder_path), current_dir_file_id)
 
     return current_dir_file_id
 
@@ -394,9 +379,9 @@ def debug_list_all_drive_contents(
 ) -> None:
     """Print quick overview of accessible Drives and files.
 
-    Query all accessible Google Drives, both personal and team drives, and list
-    some files in them. This is not meant as a complete content listing, but
-    just to give a quick overview of what an account has access to.
+    Query all accessible Google Drives, both personal and team drives, and list some files in them.
+    This is not meant as a complete content listing, but just to give a quick overview of what an
+    account has access to.
 
     Arguments:
         service: Google Drive service resource object
@@ -473,8 +458,7 @@ def cmd_upload(args: argparse.Namespace, service: Resource) -> None:
         for source in args.source_paths:
             if source.is_dir():
                 args.parser.error(
-                    'Source path is a directory but "--recursive" argument was '
-                    "not set: %s",
+                    'Source path is a directory but "--recursive" argument was not set: %s',
                     str(source),
                 )
             if source.is_symlink():
@@ -484,34 +468,25 @@ def cmd_upload(args: argparse.Namespace, service: Resource) -> None:
                 )
             if not source.is_dir() and not source.is_file():
                 args.parser.error(
-                    "Source is a special file, not supported (Could be device, "
-                    " FIFO, etc): %s",
+                    "Source is a special file, not supported (Could be device, FIFO, etc): %s",
                     str(source),
                 )
 
     for source in args.source_paths:
         if source.is_dir():
-            upload_folder_recursively(
-                service=service, folder_path=source, parent=args.parent
-            )
+            upload_folder_recursively(service=service, folder_path=source, parent=args.parent)
         else:
             upload_file(service=service, file_path=source, parent=args.parent)
 
 
-def cmd_download_file_by_name(
-    args: argparse.Namespace, service: Resource
-) -> None:
+def cmd_download_file_by_name(args: argparse.Namespace, service: Resource) -> None:
     """Command entry point for "download_file_by_name"."""
     # Search includes trashed files by default.
-    query_base = (
-        f"mimeType != '{MIMETYPE_GOOGLE_DRIVE_FOLDER}' and trashed = false"
-    )
+    query_base = f"mimeType != '{MIMETYPE_GOOGLE_DRIVE_FOLDER}' and trashed = false"
     if args.filename:
         query_filename = f"name = '{args.filename}'"
     else:
-        query_filename = " and ".join(
-            f"name contains '{part}'" for part in args.filename_contains
-        )
+        query_filename = " and ".join(f"name contains '{part}'" for part in args.filename_contains)
     query = f"{query_base} and {query_filename}"
 
     # Google Drive search is fuzzy. Filter by actual search queries.
@@ -519,9 +494,7 @@ def cmd_download_file_by_name(
         service=service,
         drive_id=args.drive_id,
         query=query,
-        filename_match=args.filename
-        if args.filename
-        else args.filename_contains,
+        filename_match=args.filename if args.filename else args.filename_contains,
     )
 
     if not files:
@@ -553,15 +526,11 @@ def cmd_download_file_by_name(
 def cmd_find_file(args: argparse.Namespace, service: Resource) -> None:
     """Command entry point for "find"."""
     # Search includes trashed files by default.
-    query_base = (
-        f"mimeType != '{MIMETYPE_GOOGLE_DRIVE_FOLDER}' and trashed = false"
-    )
+    query_base = f"mimeType != '{MIMETYPE_GOOGLE_DRIVE_FOLDER}' and trashed = false"
     if args.filename:
         query_filename = f"name = '{args.filename}'"
     else:
-        query_filename = " and ".join(
-            f"name contains '{part}'" for part in args.filename_contains
-        )
+        query_filename = " and ".join(f"name contains '{part}'" for part in args.filename_contains)
     query = f"{query_base} and {query_filename}"
 
     # Google Drive search is fuzzy. Filter by actual search queries.
@@ -569,9 +538,7 @@ def cmd_find_file(args: argparse.Namespace, service: Resource) -> None:
         service=service,
         drive_id=args.drive_id,
         query=query,
-        filename_match=args.filename
-        if args.filename
-        else args.filename_contains,
+        filename_match=args.filename if args.filename else args.filename_contains,
     )
 
     print(json.dumps(files, ensure_ascii=False, indent=2))
@@ -581,8 +548,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     """Parse the command line arguments.
 
     Returns:
-        argparse Namespace containing the parsed command line arguments of this
-        script.
+        argparse Namespace containing the parsed command line arguments of this script.
 
     """
     parser = argparse.ArgumentParser(
@@ -648,10 +614,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_upload_file.add_argument(
         "-p",
         "--parent",
-        help=(
-            "Parent folder to put the file into. Leave empty to put to My "
-            "Drive's root."
-        ),
+        help=("Parent folder to put the file into. Leave empty to put to My " "Drive's root."),
         type=str,
     )
     parser_upload_file.add_argument(
@@ -691,10 +654,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_upload.add_argument(
         "-p",
         "--parent",
-        help=(
-            "Parent folder to upload into. Leave empty to put to My Drive's "
-            "root folder."
-        ),
+        help="Parent folder to upload into. Leave empty to put to My Drive's " "root folder.",
         type=str,
     )
 
@@ -714,8 +674,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         "-p",
         "--parent",
         help=(
-            "Parent folder to put the new folder into. Leave empty to put to "
-            "My Drive's root."
+            "Parent folder to put the new folder into. Leave empty to put to " "My Drive's root."
         ),
         type=str,
     )
@@ -747,9 +706,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_download_file_by_name.add_argument(
         "-d",
         "--drive-id",
-        help=(
-            'ID of the Google Drive to search within. Defaults to "My Drive".'
-        ),
+        help='ID of the Google Drive to search within. Defaults to "My Drive".',
         type=str,
     )
     parser_download_file_by_name.add_argument(
@@ -762,15 +719,10 @@ def parse_cmdline_arguments() -> argparse.Namespace:
 
     parser_find_file = subparsers.add_parser(
         "find_file",
-        help=(
-            "Find files by name on a Drive. Print attributes of matching files "
-            "as json."
-        ),
+        help="Find files by name on a Drive. Print attributes of matching files " "as json.",
     )
     parser_find_file.set_defaults(func=cmd_find_file)
-    parser_find_file_filename_args = (
-        parser_find_file.add_mutually_exclusive_group(required=True)
-    )
+    parser_find_file_filename_args = parser_find_file.add_mutually_exclusive_group(required=True)
     parser_find_file_filename_args.add_argument(
         "-n",
         "--filename",
@@ -790,9 +742,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_find_file.add_argument(
         "-d",
         "--drive-id",
-        help=(
-            'ID of the Google Drive to search within. Defaults to "My Drive".'
-        ),
+        help='ID of the Google Drive to search within. Defaults to "My Drive".',
         type=str,
     )
 
