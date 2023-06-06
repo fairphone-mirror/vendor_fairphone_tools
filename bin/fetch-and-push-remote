@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Copyright 2018-2022 Fairphone B.V.
+# Copyright 2018-2023 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -40,6 +40,7 @@ export TRY_QUALIFYING_REFS=false
 # Default values for internal parameters
 CREATE_PROJECTS=
 EXCLUDE_PROJECTS=
+INIT_AS_MIRROR=false
 MANIFEST=
 MANIFEST_BRANCH=
 MANIFEST_GROUPS=
@@ -77,6 +78,10 @@ $0 [-u|--url MANIFEST_URL] [-b|--manifest-branch] [-m|--manifest MANIFEST]
 
 
 Options:
+--mirror                        : Initialize as mirror. Don't checkout working
+                                  directories of the projects. See 'repo init
+                                  --mirror'. Has no effect on an existing
+                                  workspace.
 -u,  --url MANIFEST_URL         : Remote manifest URL to initialize from.
                                   Default to the current one if unset. See also
                                   --skip-init.
@@ -206,31 +211,42 @@ heredoc
 #   None
 _init_projects()
 {
+    local init_params=()
+    local sync_params=()
+    if [ "${INIT_AS_MIRROR}" = true ]; then
+        if ! [ -d .repo ]; then
+            # repo mirror can only be set up on a new workspace.
+            init_params+=(--mirror)
+        elif [ -d .repo/projects ]; then
+            log_w "--mirror is set but workspace is already initialized and not set up as mirror."
+            log_w "To transform it into a mirror, delete the workspace manually and restart."
+        fi
+    fi
     local manifest_url="${1:-}"
     if [ -n "${manifest_url}" ]; then
-        manifest_url_params=(-u "${manifest_url}")
+        init_params+=(-u "${manifest_url}")
     fi
     local manifest_branch="${2:-}"
     if [ -n "${manifest_branch}" ]; then
-        manifest_branch_params=(-b "${manifest_branch}")
+        init_params+=(-b "${manifest_branch}")
     fi
     local manifest="${3:-}"
     if [ -n "${manifest}" ]; then
-        manifest_params=(--manifest-name "${manifest}")
+        init_params+=(--manifest-name "${manifest}")
     fi
     local groups="${4:-}"
     if [ -n "${groups}" ]; then
-        manifest_groups_params=("--groups=${groups}")
+        init_params+=("--groups=${groups}")
     fi
-    local sync_params=()
     if [ -n "${REPO_URL}" ]; then
-        repo_url_params=(--repo-url "${REPO_URL}" --no-repo-verify)
+        init_params+=(--repo-url "${REPO_URL}" --no-repo-verify)
         # `repo sync` also does `repo selfupdate`, thus it also needs to know
         # that this repo version might not be signed.
         sync_params+=(--no-repo-verify)
     fi
     if [ -n "${REPO_DEPTH}" ]; then
-        depth_params=(--depth "${REPO_DEPTH}")
+        init_params+=(--depth "${REPO_DEPTH}")
+        sync_params+=(--depth "${REPO_DEPTH}")
     fi
     if [ -n "${REPO_NUM_JOBS}" ]; then
         sync_params+=(--jobs "${REPO_NUM_JOBS}")
@@ -240,13 +256,7 @@ _init_projects()
     fi
 
     log_bold "Repo init:"
-    repo init \
-        "${manifest_url_params[@]}" \
-        "${manifest_branch_params[@]}" \
-        "${manifest_params[@]}" \
-        "${manifest_groups_params[@]}" \
-        "${repo_url_params[@]}" \
-        "${depth_params[@]}"
+    repo init "${init_params[@]}"
 
     log_bold "Repo sync:"
     repo sync "${sync_params[@]}" --current-branch --detach --no-tags \
@@ -429,6 +439,10 @@ _push_current_upstream_revision()
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --mirror)
+            INIT_AS_MIRROR=true
+            shift 1
+            ;;
         -u|--url)
             if [ $# -lt 2 ]; then
                 _usage >&2
@@ -632,12 +646,14 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+if [ "${INIT_AS_MIRROR}" = true ] && [ -n "${REPO_DEPTH}" ]; then
+    log_e "--mirror and --depth are mutually exclusive. See 'repo help init'."
+fi
 
 # Variables required for `repo_forall` wrapper function:
 repo_forall_functions="${SHELL_LIBS}/repo-forall-functions.sh"
 if [ ! -f "${repo_forall_functions}" ] ; then
-    log_e "Unable to find repo-forall-functions.sh" || _usage >&2
-    exit 1
+    log_e "Unable to find repo-forall-functions.sh"
 fi
 repo_forall_args=(--abort-on-errors --verbose "${REPO_PROJECTS[@]}")
 if [ -n "${MANIFEST_GROUPS}" ]; then
