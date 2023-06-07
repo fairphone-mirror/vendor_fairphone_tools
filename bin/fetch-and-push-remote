@@ -680,7 +680,7 @@ fi
 #   None
 repo_forall() {
     repo --no-pager forall "${repo_forall_args[@]}" --command bash -c \
-        "source \"${repo_forall_functions}\"; $*"
+        "source \"${repo_forall_functions}\"; skip_repo_mirror_internal_project; $*"
 }
 
 # Initialize Android tree

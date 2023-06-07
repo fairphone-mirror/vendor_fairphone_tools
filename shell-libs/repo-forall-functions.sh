@@ -33,6 +33,24 @@ DEBUG="${DEBUG:-}"
 DRY_RUN="${DRY_RUN:-false}" # If set to true, run ssh/git commands without modify remote.
 
 
+# Bail out if the current project is git-repo or platform/manifest
+#
+# When running on a mirror workspace, git-repo and the upstream
+# platform/manifest project both show up in the workspace. Usually we don't want
+# to touch them; repo forall commands should just skip them. To do so, call this
+# function early in the 'repo forall' command.
+#
+# Globals:
+#   REPO_PROJECT
+skip_repo_mirror_internal_project()
+{
+    case "${REPO_PROJECT}" in
+        git-repo|platform/manifest)
+            exit 0
+            ;;
+    esac
+}
+
 # Check if a reference exists on project remote.
 #
 # Globals:
