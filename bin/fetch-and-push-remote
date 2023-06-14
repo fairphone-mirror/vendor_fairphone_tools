@@ -246,7 +246,6 @@ _init_projects()
     fi
     if [ -n "${REPO_DEPTH}" ]; then
         init_params+=(--depth "${REPO_DEPTH}")
-        sync_params+=(--depth "${REPO_DEPTH}")
     fi
     if [ -n "${REPO_NUM_JOBS}" ]; then
         sync_params+=(--jobs "${REPO_NUM_JOBS}")
