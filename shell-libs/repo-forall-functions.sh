@@ -178,6 +178,28 @@ _local_ref_exists()
     return "${result}"
 }
 
+# Check if the current project is a git mirror.
+#
+# Globals:
+#   REPO_REMOTE
+# Arguments:
+#   None
+# Returns:
+#   0 if it's a mirror, 1 otherwise.
+_project_is_mirror()
+{
+    local is_mirror=""
+    # We can safely assume that if `git config` reports failure, it's because we are not on a
+    # mirror, and .mirror is just not set.
+    is_mirror=$(git config --local --get remote."${REPO_REMOTE}".mirror || true)
+
+    if [ "${is_mirror}" = true ]; then
+        return 0
+    else
+        return 1
+    fi
+}
+
 
 # Fetch a reference from a remote.
 #
@@ -465,8 +487,8 @@ create_new_tag()
 
 # Push a reference to the remote gerrit.
 #
-# If the branch exists both locally and on remote, we default to pushing the
-# local branch.
+# Push either a remote (upstream) source branch or the current HEAD to the
+# target gerrit.
 #
 # Globals:
 #   DRY_RUN
@@ -474,14 +496,14 @@ create_new_tag()
 #   REPO_REMOTE
 #   TARGET_GERRIT_NAME
 # Arguments:
-#   branch_src       Name of the local or remote branch to push.
+#   branch_src       Name of the remote branch to push, or "HEAD".
 #   branch_target    Name of the target branch to push to.
 # Returns:
 #   None
 push_branch_to_gerrit()
 {
-    local branch_src="$1"
-    local branch_target="$2"
+    local branch_src="${1:-}"
+    local branch_target="${2:-}"
 
     [ -n "${branch_src}" ] || log_e 'Missing branch parameter'
     [ -n "${branch_target}" ] || log_e 'Missing target branch parameter'
@@ -489,18 +511,21 @@ push_branch_to_gerrit()
     local from_ref=
     local to_ref="refs/heads/${branch_target}"
 
-    local result=0
-    _local_ref_exists "refs/heads/${branch_src}" || result=$?
-    if [ $result -eq 0 ] ; then
-        from_ref="refs/heads/${branch_src}"
+    if [ "${branch_src}" = "HEAD" ]; then
+        # Push the current HEAD. On mirrored repositories, `repo sync` updates
+        # HEAD as well (even there is no working directory), thus we can use
+        # HEAD for both regular tree and mirrors.
+        from_ref=HEAD
     else
-        result=0
-        _local_ref_exists "refs/remotes/${REPO_REMOTE}/${branch_src}" \
-            || result=$?
-        if [ $result -eq 0 ] ; then
-            from_ref="refs/remotes/${REPO_REMOTE}/${branch_src}"
+        if _project_is_mirror; then
+            # mirrors have no "remote" section, but instead a direct copy of the upstream
+            # repository.
+            from_ref="refs/heads/${branch_src}"
         else
-            log_e "Unable to find local branch '${branch_src}' to push."
+            from_ref="refs/remotes/${REPO_REMOTE}/${branch_src}"
+        fi
+        if ! _local_ref_exists "${from_ref}"; then
+            log_e "Unable to find branch '${branch_src}' in local repository (expected to find reference ${from_ref})."
         fi
     fi
 

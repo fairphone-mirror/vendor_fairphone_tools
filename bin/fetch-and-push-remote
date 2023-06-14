@@ -287,7 +287,11 @@ _prepare_projects()
 }
 
 
-# Create a local branch at the manifest revisions and push to the target gerrit.
+# Push the currently synced HEAD to a target branch.
+#
+# This will push the current HEAD to a target branch, creating or
+# fast-forwarding it. If the target branch already exists on the target remote
+# and histories have diverged, then this will fail.
 #
 # Globals:
 #   DRY_RUN
@@ -298,22 +302,19 @@ _prepare_projects()
 #   REPO_RREV
 #   TARGET_GERRIT_NAME
 # Arguments:
-#   new_branch    Name of the branch to create and push.
+#   target_branch   Name of the target branch to create or update.
 # Returns:
 #   None
 _import_new_branch()
 {
-    local new_branch="$1"
+    local target_branch="$1"
 
-    log_bold "BRANCH: Create and push ${new_branch}:"
+    log_bold "BRANCH: Push HEAD to ${target_branch}:"
 
-    # Create the branch
-    repo start "${new_branch}" "${REPO_PROJECTS[@]}"
-
-    # Push branch to the project in the target gerrit.
+    # Fetch remote branch and push to the target gerrit.
     repo_forall \
         "remove_shallow_clone;" \
-        "push_branch_to_gerrit \"${new_branch}\" \"${new_branch}\""
+        "push_branch_to_gerrit HEAD \"${target_branch}\""
 }
 
 
