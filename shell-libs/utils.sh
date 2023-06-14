@@ -30,36 +30,42 @@ color_bold='\033[1m'
 color_reset='\033[0m'
 
 
+_repo_project_tag() {
+    if [ "${REPO_PROJECT:-}" ]; then
+        echo "[${REPO_PROJECT}]"
+    fi
+}
+
 log_e()
 {
-    echo "${color_error}$*${color_reset}" >&2
+    echo "${color_error}$(_repo_project_tag) $*${color_reset}" >&2
     exit 1
 }
 
 
 log_w()
 {
-    echo "${color_warning}$*${color_reset}"
+    echo "${color_warning}$(_repo_project_tag)$ $*${color_reset}"
 }
 
 
 log_i()
 {
-    echo "$*"
+    echo "$(_repo_project_tag)$ $*"
 }
 
 
 log_v()
 {
     if [ -n "${VERBOSE}" ] ; then
-        echo "$*"
+        echo "$(_repo_project_tag)$ $*"
     fi
 }
 
 
 log_bold()
 {
-    printf "\n${color_bold}%s${color_reset}" "$*"
+    printf "\n${color_bold}$(_repo_project_tag)$ %s${color_reset}" "$*"
 }
 
 if [ -n "${DEBUG:-}" ]; then
