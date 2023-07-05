@@ -45,7 +45,16 @@ DRY_RUN="${DRY_RUN:-false}" # If set to true, run ssh/git commands without modif
 skip_repo_mirror_internal_project()
 {
     case "${REPO_PROJECT}" in
+        # AOSP tooling and manifest
         git-repo|platform/manifest)
+            exit 0
+            ;;
+        # Qualcomm/CodeLinaro manifests
+        la/system/manifest|la/vendor/manifest)
+            exit 0
+            ;;
+        # Fairphone Gerrit manifest
+        manifest)
             exit 0
             ;;
     esac
@@ -181,7 +190,7 @@ _local_ref_exists()
 # Check if the current project is a git mirror.
 #
 # Globals:
-#   REPO_REMOTE
+#   None
 # Arguments:
 #   None
 # Returns:
@@ -191,13 +200,40 @@ _project_is_mirror()
     local is_mirror=""
     # We can safely assume that if `git config` reports failure, it's because we are not on a
     # mirror, and .mirror is just not set.
-    is_mirror=$(git config --local --get remote."${REPO_REMOTE}".mirror || true)
+    is_mirror=$(git config --local --get core.bare || true)
 
     if [ "${is_mirror}" = true ]; then
         return 0
     else
         return 1
     fi
+}
+
+# Resolve name of local copy of remote branch
+#
+# Globals:
+#   REPO_REMOTE
+# Arguments:
+#   branch    Unqualified branch name.
+# Returns:
+#   Fully qualified reference to remote branch name gets posted to stdout.
+_resolve_remote_branch()
+{
+    local branch_name="$1"
+    local ref
+    if _project_is_mirror; then
+        # mirrors have no "remote" section, but instead a direct copy of the
+        # upstream repository.
+        ref="refs/heads/${branch_name}"
+    else
+        # Non-mirrors need to point to the upstream branch.
+        ref="refs/remotes/${REPO_REMOTE}/${branch_name}"
+    fi
+
+    if ! _local_ref_exists "${ref}"; then
+        log_e "Unable to find branch '${branch_name}' in local repository (expected to find reference ${ref})."
+    fi
+    echo "${ref}"
 }
 
 
@@ -517,16 +553,7 @@ push_branch_to_gerrit()
         # HEAD for both regular tree and mirrors.
         from_ref=HEAD
     else
-        if _project_is_mirror; then
-            # mirrors have no "remote" section, but instead a direct copy of the upstream
-            # repository.
-            from_ref="refs/heads/${branch_src}"
-        else
-            from_ref="refs/remotes/${REPO_REMOTE}/${branch_src}"
-        fi
-        if ! _local_ref_exists "${from_ref}"; then
-            log_e "Unable to find branch '${branch_src}' in local repository (expected to find reference ${from_ref})."
-        fi
+        from_ref=$(_resolve_remote_branch "${branch_src}")
     fi
 
     if [ -n "${from_ref}" ] ; then
@@ -620,10 +647,8 @@ push_current_upstream_revision()
             "cannot resolve target reference ${REPO_UPSTREAM}."
     fi
 
-    # remove_shallow_clone works on REPO_RREV, so we can't use it here.
-    if [ -f .git/shallow ] ; then
-        _git_fetch "${upstream_ref}:${upstream_ref}"
-    fi
+    # Fetch and unshallow if necessary.
+    fetch_remote_ref "${upstream_ref}"
 
     local src_ref
     local target_ref
@@ -632,9 +657,7 @@ push_current_upstream_revision()
         target_ref="${upstream_ref}"
     elif [[ "${upstream_ref}" == refs/heads/* ]]; then
         local branch_name="${upstream_ref/refs\/heads\//}"
-        # See case of SC2030 above.
-        # shellcheck disable=SC2031
-        src_ref="${REPO_REMOTE}/${branch_name}"
+        src_ref=$(_resolve_remote_branch "${branch_name}")
         target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
     else
         log_e "Can't resolve source ref from ${REPO_UPSTREAM}, resolved to" \
