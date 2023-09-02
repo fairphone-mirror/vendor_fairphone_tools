@@ -284,7 +284,14 @@ _git_fetch()
 #   None
 _git_push()
 {
-    local ref_spec="$1"
+    local src_ref="${1:-}"
+    local target_ref="${2:-}"
+    if [ -z "${src_ref}" ]; then
+        log_e "Source reference is empty, which would lead to delete on remote. Aborting."
+    elif [ -z "${target_ref}" ]; then
+        log_e "Target reference is empty."
+    fi
+    local ref_spec="${src_ref}:${target_ref}"
 
     local args=()
     if [ "${DRY_RUN}" = true ]; then
@@ -557,7 +564,7 @@ push_branch_to_gerrit()
     fi
 
     if [ -n "${from_ref}" ] ; then
-        _git_push "${from_ref}:${to_ref}"
+        _git_push "${from_ref}" "${to_ref}"
     fi
 }
 
@@ -583,7 +590,7 @@ push_tag_to_gerrit()
     local result=0
     _local_ref_exists "${tag_ref}" || result=$?
     if [ $result -eq 0 ] ; then
-        _git_push "${tag_ref}:${tag_ref}"
+        _git_push "${tag_ref}" "${tag_ref}"
     fi
 }
 
@@ -660,7 +667,79 @@ fetch_and_push_tag_to_gerrit_fall_back_to_new_tag()
         log_e "[assert] Tag ${tag} does not exist locally when it should now."
     fi
     # This might fail if the target gerrit has a conflicting version of the tag.
-    _git_push "${tag_ref}:${tag_ref}"
+    _git_push "${tag_ref}" "${tag_ref}"
+}
+
+# Push a known reference from source to target
+#
+# This unifies pushing any known reference, possibly coming from per-project manifest attributes.
+# References are qualified if enabled (TRY_QUALIFYING_REFS), unshallowed if necessary, and branches
+# get prefixed with PUSH_BRANCH_PREFIX if enabled.
+#
+# Globals:
+#   DRY_RUN
+#   PUSH_BRANCH_PREFIX
+#   PUSH_SKIP_VALIDATION
+#   REPO_PROJECT
+#   REPO_REMOTE
+#   TARGET_GERRIT_NAME
+#   TRY_QUALIFYING_REFS
+# Arguments:
+#   None
+# Returns:
+#   None
+_push_reference()
+{
+    local ref_parm="$1"
+    local result=0
+    reference=$(_qualify_remote_ref "${ref_parm}") || result=$?
+    if [ "${result}" -ne 0 ]; then
+        log_e \
+            "Cannot push on project ${REPO_PROJECT}: Cannot resolve target reference ${ref_parm}."
+    fi
+
+    # Fetch and unshallow if necessary.
+    fetch_remote_ref "${reference}"
+
+    local src_ref
+    local target_ref
+    if [[ "${reference}" == refs/tags/* ]]; then
+        src_ref="${reference}"
+        target_ref="${reference}"
+    elif [[ "${reference}" == refs/heads/* ]]; then
+        local branch_name="${reference/refs\/heads\//}"
+        src_ref=$(_resolve_remote_branch "${branch_name}")
+        target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
+    else
+        log_e "Can't resolve source ref from ${ref_parm}, resolved to ${reference}."
+    fi
+
+    _git_push "${src_ref}" "${target_ref}"
+}
+
+# Push the remote revision that the manifest is currently pointing to.
+#
+# Globals:
+#   DRY_RUN
+#   PUSH_BRANCH_PREFIX
+#   PUSH_SKIP_VALIDATION
+#   REPO_PROJECT
+#   REPO_REMOTE
+#   REPO_RREV
+#   TARGET_GERRIT_NAME
+#   TRY_QUALIFYING_REFS
+# Arguments:
+#   None
+# Returns:
+#   None
+push_current_remote_revision()
+{
+    if [ -z "${REPO_RREV:-}" ]; then
+        log_e \
+            "REPO_RREV is not set in project ${REPO_PROJECT}. This should never be the case."
+    fi
+
+    _push_reference "${REPO_RREV}"
 }
 
 
@@ -670,35 +749,6 @@ fetch_and_push_tag_to_gerrit_fall_back_to_new_tag()
 #   DRY_RUN
 #   PUSH_BRANCH_PREFIX
 #   PUSH_SKIP_VALIDATION
-#   REPO_REMOTE
-#   TARGET_GERRIT_NAME
-#   TRY_QUALIFYING_REFS
-# Arguments:
-#   None
-# Returns:
-#   None
-push_current_remote_revision()
-{
-    local target_ref
-    local result=0
-    target_ref=$(_qualify_remote_ref "${REPO_RREV}") || result=$?
-    if [ "${result}" -ne 0 ]; then
-        log_e "Cannot push current revision on project ${REPO_PROJECT};" \
-            "cannot resolve target reference."
-    fi
-    if [[ "${target_ref}" == refs/heads/* ]]; then
-        local branch_name="${target_ref/refs\/heads\//}"
-        target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
-    fi
-    _git_push "${REPO_LREV}:${target_ref}"
-}
-
-
-# Push the remote revision that the manifest is currently pointing to.
-#
-# Globals:
-#   DRY_RUN
-#   PUSH_BRANCH_PREFIX
 #   REPO_PROJECT
 #   REPO_REMOTE
 #   REPO_UPSTREAM
@@ -715,32 +765,7 @@ push_current_upstream_revision()
             "a (release) manifest that has 'upstream' attributes defined."
     fi
 
-    local upstream_ref
-    local result=0
-    upstream_ref=$(_qualify_remote_ref "${REPO_UPSTREAM}") || result=$?
-    if [ "${result}" -ne 0 ]; then
-        log_e "Cannot push upstream revision on project ${REPO_PROJECT};" \
-            "cannot resolve target reference ${REPO_UPSTREAM}."
-    fi
-
-    # Fetch and unshallow if necessary.
-    fetch_remote_ref "${upstream_ref}"
-
-    local src_ref
-    local target_ref
-    if [[ "${upstream_ref}" == refs/tags/* ]]; then
-        src_ref="${upstream_ref}"
-        target_ref="${upstream_ref}"
-    elif [[ "${upstream_ref}" == refs/heads/* ]]; then
-        local branch_name="${upstream_ref/refs\/heads\//}"
-        src_ref=$(_resolve_remote_branch "${branch_name}")
-        target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
-    else
-        log_e "Can't resolve source ref from ${REPO_UPSTREAM}, resolved to" \
-            "${upstream_ref}."
-    fi
-
-    _git_push "${src_ref}:${target_ref}"
+    _push_reference "${REPO_UPSTREAM}"
 }
 
 if [ -n "${DEBUG:-}" ]; then
