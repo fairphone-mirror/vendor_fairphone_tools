@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Copyright 2018-2021 Fairphone B.V.
+# Copyright 2018-2023 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -68,6 +68,9 @@ ALLOW_FAST_FORWARD=${ALLOW_FAST_FORWARD:-0}
 # remote.
 ALLOW_LOCAL_COMMITS=${ALLOW_LOCAL_COMMITS:-0}
 
+# Option stats file to write results in machine readable format to.
+STATS_FILE="${STATS_FILE:-}"
+
 # If enabled, don't fetch, push, or change local repositories.
 # Failures can happen here, because some steps require complete, non-shallow
 # histories, which we won't have during DRY_RUN.
@@ -75,6 +78,23 @@ DRY_RUN=${DRY_RUN:-0}
 
 _is_dry_run() {
     [ "${DRY_RUN}" = 1 ]
+}
+
+# Write machine-readable output stats
+#
+# Try to write consistently formatted kind of tags:
+# <operation>_<result> or <operation>_<result>_<detail>
+# Don't use underscore within the parts, use `-` instead if necessary.
+_write_stat() {
+    if [ $# -ne 1 ]; then
+        echo "ERROR: _write_stat require exactly one argument."
+        exit 1
+    fi
+    local stat="$1"
+    if [ -z "${STATS_FILE}" ]; then
+        return
+    fi
+    echo "${REPO_PATH}:${stat}" >>"${STATS_FILE}"
 }
 
 if _is_dry_run; then
@@ -114,20 +134,25 @@ fast_forward_to_aosp_partner() {
     fi
     if ! git merge --quiet --ff HEAD "${AOSP_PARTNER_REF}"; then
         echo "ERROR: Could not fast-forward to the AOSP-Partner ref. (${AOSP_PARTNER_REF})." >&2
+        _write_stat ff_failure
         exit 1
     fi
+    _write_stat ff_success
     # Check for last part: Is there a branch to push to?
     if [ "${on_branch}" = false ]; then
         echo "ERROR: Fast-forward was successful but we are not on a branch. Investigate this \
 manually!" >&2
+        _write_stat ff_not-on-branch
         exit 1
     fi
     if [ "${PUSH_TO_REMOTE}" = 1 ]; then
         echo "INFO: Updating the remote…"
         if ! git push --quiet origin HEAD:"${target_branch}"; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
+            _write_stat push_failure
             exit 1
         fi
+        _write_stat push_success
     else
         echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
     fi
@@ -152,6 +177,8 @@ _check_parallel_commit_failed_and_retry() {
         if ! echo "${output}" | grep -qFe "${failure_msg}"; then
             # If getting here but but failure message doesn't match, something
             # else went wrong during the merge. A merge conflict for example.
+            # TODO: Reliably detect if this is actually a merge conflict or something else.
+            _write_stat merge_conflict
             return 1
         fi
         echo "WARNING: Commit failed due to 'Text file busy'. Retrying..."
@@ -170,6 +197,7 @@ _check_parallel_commit_failed_and_retry() {
         sleep 0.5s
     done
     echo "ERROR: 'Text file busy' error persists after ${num_tries} commit attempts." >&2
+    _write_stat merge_failure_commit-error
     return 1
 }
 
@@ -225,6 +253,7 @@ merge_aosp_partner_on_head() {
     target_branch="${2:-}"
     if [ -z "${head_commit}" ] || [ -z "${target_branch}" ]; then
         echo "USAGE ERROR: merge_aosp_partner_on_head <head_commit> <target_branch>" >&2
+        _write_stat usage_failure
         exit 1
     fi
     can_fast_forward=true
@@ -243,6 +272,7 @@ merge_aosp_partner_on_head() {
     if [ ${can_fast_forward} = true ]; then
         echo "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge \
 commit."
+        _write_stat ff_skipped
     fi
     old_head=$(git rev-parse HEAD)
     if _is_dry_run; then
@@ -258,11 +288,19 @@ commit."
     if [ "_${old_head}" = "_${new_head}" ]; then
         echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
         echo "DEBUG: This case should have been caught earlier (?)"
+        _write_stat merge_noop_up-to-date-late
         return 0
     fi
+    _write_stat merge_success
     echo "INFO: Successfully merged the AOSP-Partner ref." >&2
+    local is_empty_merge=true
+    git diff HEAD^1..HEAD --exit-code >/dev/null || is_empty_merge=false
+    if [ "${is_empty_merge}" = true ]; then
+        _write_stat merge_success_auto-empty
+    fi
     if [ "${on_branch}" = false ]; then
-        if git diff HEAD^1..HEAD --exit-code >/dev/null; then
+        _write_stat merge_not-on-branch
+        if [ "${is_empty_merge}" = true ]; then
             echo "WARNING: Merge was successful but we are not on a branch! \
 However, the merge is empty so can be ignored." >&2
         else
@@ -286,10 +324,13 @@ merge needs to be pushed!" >&2
             || ret_val=$?
         if [ "${ret_val}" -ne 0 ]; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
+            _write_stat push_failure
             exit 1
         fi
+        _write_stat push_success
     else
         echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
+        _write_stat push_skip
     fi
 }
 
@@ -355,16 +396,19 @@ case "${ret_val}" in
         ;;
     2)
         echo "ERROR: The AOSP-Partner ref does not exist on remote (${AOSP_PARTNER_REF})." >&2
+        _write_stat lsremote_failure_missing-ref
         exit 1
         ;;
     *)
         echo "ERROR: ls-remote on origin failed." >&2
+        _write_stat lsremote_failure
         exit 1
         ;;
 esac
 aosp_partner_ref_commit=$(echo "${aosp_partner_ref_list}" | awk '{ print $1 }') || ret_val=$?
 if [ "${ret_val}" -ne 0 ]; then
     echo "ERROR: git ls-remote returned unexpected results: ${aosp_partner_ref_list}" >&2
+    _write_stat lsremote_failure_unexpected
     exit 1
 fi
 head_commit=$(git rev-parse HEAD)
@@ -374,6 +418,7 @@ head_commit=$(git rev-parse HEAD)
 # commit. In that case, we can skip all further fetch and merge steps.
 if [ "_${head_commit}" = "_${aosp_partner_ref_commit}" ]; then
     echo "INFO: HEAD and AOSP-Partner reference point to the same commit. Nothing to do."
+    _write_stat stat_noop_up-to-date
     exit 0
 fi
 
@@ -386,19 +431,23 @@ target_branch_commit=$(git ls-remote origin "refs/heads/${target_branch}" 2>/dev
 target_branch_commit=$(echo "${target_branch_commit}" | awk '{ print $1 }')
 if [ "${ls_remote_ret_val}" -ne 0 ]; then
     echo "ERROR: ls-remote on origin failed." >&2
+    _write_stat lsremote_failure
     exit 1
 fi
 if [ -z "${target_branch_commit}" ]; then
     echo "ERROR: Could not determine the remote revision of the target branch. Is this project " \
 "pointing to a branch?" >&2
+    _write_stat lsremote_failure_revision
     exit 1
 fi
 if [ "${target_branch_commit}" != "${head_commit}" ]; then
     if [ "${ALLOW_LOCAL_COMMITS}" = 1 ]; then
         echo "INFO: Continuing on top of local commits."
+        _write_stat stat_ignore_local-commits
     else
         echo "ERROR: Aborting as we are not on the target branch and ALLOW_LOCAL_COMMITS is not " \
 "enabled." >&2
+        _write_stat stat_failure_local-commits
         exit 1
     fi
 fi
@@ -411,6 +460,7 @@ if _is_shallow_revision "${target_branch_commit}"; then
         echo "DRY RUN: skipping fetching ${target_branch}."
     elif ! git fetch --no-tags --quiet --unshallow origin "${target_branch}"; then
         echo "ERROR: Could not unshallow the target branch." >&2
+        _write_stat fetch_failure
         exit 1
     fi
 fi
@@ -421,6 +471,7 @@ fi
 if _git_commit_exists "${aosp_partner_ref_commit}" \
         && git merge-base --is-ancestor "${aosp_partner_ref_commit}" HEAD; then
     echo "INFO: AOSP-Partner ref. is already merged. Nothing to do."
+    _write_stat merge_noop_up-to-date
     exit 0
 fi
 
@@ -449,6 +500,7 @@ else
 fi
 if [ "${ret_val}" -ne 0 ]; then
     echo "ERROR: Could not fetch the AOSP-Partner ref." >&2
+    _write_stat fetch_failure
     exit 1
 fi
 
