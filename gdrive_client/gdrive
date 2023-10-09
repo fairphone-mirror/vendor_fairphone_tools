@@ -138,7 +138,7 @@ def list_files(
                 orderBy=order_by,
                 pageSize=page_size,
                 q=query,
-                fields="nextPageToken,files(id,name,mimeType,md5Checksum)",
+                fields="nextPageToken,files(id,name,mimeType,md5Checksum,parents)",
                 **drive_params,
                 pageToken=page_token,
             )
