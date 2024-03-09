@@ -35,17 +35,17 @@ set -o errexit
 # Finally, use the following command line as reference to use the tool. For
 # merging release tags, set REF_IS_RELEASE_TAG=1 and AOSP_PARTNER_REF to the
 # release tag. Then set REVIEW_TOPIC as needed and run first without
-# PUSH_TO_REMOTE, to check the merge locally before pushing.
+# PUSH_*, to check the merge locally before pushing.
 #
 # Merging security branches:
 # repo --no-pager forall -g aosp -vpc \
-#     'PUSH_TO_REMOTE=1 REVIEW_TOPIC=... \
+#     'PUSH_MERGE_FOR_REVIEW=1 REVIEW_TOPIC=... \
 #     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1' | \
 #     tee merge-partner-on-aosp-$(date +"%Y-%m-%d_%H-%M-%S").log
 #
 # Merging release tags:
 # repo --no-pager forall -g aosp -vpc \
-#     'PUSH_TO_REMOTE=1 REVIEW_TOPIC=... \
+#     'PUSH_MERGE_FOR_REVIEW=1 REVIEW_TOPIC=... \
 #     REF_IS_RELEASE_TAG=1 AOSP_PARTNER_REF=...
 #     "$(pwd)/vendor/fairphone/tools/bin/merge-partner-on-aosp" 2>&1' | \
 #     tee merge-partner-on-aosp-$(date +"%Y-%m-%d_%H-%M-%S").log
@@ -59,7 +59,8 @@ set -o errexit
 AOSP_PARTNER_REF=${AOSP_PARTNER_REF:-security-aosp-pi-release}
 REF_IS_RELEASE_TAG=${REF_IS_RELEASE_TAG:-0}
 
-PUSH_TO_REMOTE=${PUSH_TO_REMOTE:-0}
+PUSH_MERGE_FOR_REVIEW=${PUSH_MERGE_FOR_REVIEW:-0}
+PUSH_FAST_FORWARD_DIRECT=${PUSH_FAST_FORWARD_DIRECT:-0}
 REVIEW_TOPIC=${REVIEW_TOPIC:-}
 WIP_CHANGES=${WIP_CHANGES:-1}
 
@@ -145,7 +146,7 @@ manually!" >&2
         _write_stat ff_not-on-branch
         exit 1
     fi
-    if [ "${PUSH_TO_REMOTE}" = 1 ]; then
+    if [ "${PUSH_FAST_FORWARD_DIRECT}" = 1 ]; then
         echo "INFO: Updating the remote…"
         if ! git push --quiet origin HEAD:"${target_branch}"; then
             echo "ERROR: Could not push the merged HEAD to the remote (${target_branch})." >&2
@@ -154,7 +155,7 @@ manually!" >&2
         fi
         _write_stat push_success
     else
-        echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
+        echo "INFO: NOT pushing to the remote, PUSH_FAST_FORWARD_DIRECT is not enabled." >&2
     fi
     # If the fast-forward succeeds, there is nothing more to do.
     return 0
@@ -309,7 +310,7 @@ merge needs to be pushed!" >&2
         fi
         exit 1
     fi
-    if [ "${PUSH_TO_REMOTE}" = 1 ]; then
+    if [ "${PUSH_MERGE_FOR_REVIEW}" = 1 ]; then
         echo "INFO: Pushing for review…"
         local topic_params=()
         if [ -n "${REVIEW_TOPIC}" ]; then
@@ -329,7 +330,7 @@ merge needs to be pushed!" >&2
         fi
         _write_stat push_success
     else
-        echo "INFO: NOT pushing to the remote, PUSH_TO_REMOTE is not enabled." >&2
+        echo "INFO: NOT pushing to the remote, PUSH_MERGE_FOR_REVIEW is not enabled." >&2
         _write_stat push_skip
     fi
 }
