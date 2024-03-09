@@ -1,8 +1,8 @@
-#!/bin/sh
+#!/bin/bash
 
 set -o nounset
 
-# Copyright 2018-2021 Fairphone B.V.
+# Copyright 2018-2024 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ printHeading() {
 }
 
 countPrintStat() {
-    echo -n "* **$(grep "$1" "${LOGFILE}" | wc -l)**"
+    echo -n "* **$(grep -c "$1" "${LOGFILE}")**"
     echo " $2"
 }
 
@@ -33,7 +33,7 @@ countPrintStat "INFO: HEAD and AOSP-Partner reference point to the same commit. 
     "projects are already up-to-date."
 countPrintStat "INFO: AOSP-Partner ref. is already merged. Nothing to do." \
     "projects have the AOSP-Partner reference already in their history."
-countPrintStat "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge commit." \
+countPrintStat "INFO: Could fast-forward to the AOSP-Partner ref." \
     "projects could be fast-forwarded to the target reference."
 countPrintStat "INFO: Continuing on top of local commits." \
     "projects have local commits that are not merged on the remote."

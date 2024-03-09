@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Copyright 2018-2023 Fairphone B.V.
+# Copyright 2018-2024 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -263,18 +263,18 @@ merge_aosp_partner_on_head() {
     git show-ref --verify "refs/remotes/origin/${target_branch}" 1>/dev/null || on_branch=false
 
     # If enabled, check if we can fast-forward.
-    if [ "${ALLOW_FAST_FORWARD}" = 1 ] && [ "${can_fast_forward}" = true ]; then
-        fast_forward_to_aosp_partner "${head_commit}" "${on_branch}"
-        return 0
+    if [ "${can_fast_forward}" = true ]; then
+        echo "INFO: Could fast-forward to the AOSP-Partner ref."
+        if [ "${ALLOW_FAST_FORWARD}" = 1 ]; then
+            fast_forward_to_aosp_partner "${head_commit}" "${on_branch}"
+            return 0
+        fi
+        echo "INFO: ALLOW_FAST_FORWARD is disabled. Creating a merge commit."
+        _write_stat ff_skipped
     fi
 
     # Fast-forward is not enabled or is not possible. So try to merge!
     echo "INFO: Merging the latest AOSP-Partner ref. (${AOSP_PARTNER_REF})…"
-    if [ ${can_fast_forward} = true ]; then
-        echo "INFO: Could fast-forward to the AOSP-Partner ref., but will still create a merge \
-commit."
-        _write_stat ff_skipped
-    fi
     old_head=$(git rev-parse HEAD)
     if _is_dry_run; then
         echo "DRY RUN: stopping here."
