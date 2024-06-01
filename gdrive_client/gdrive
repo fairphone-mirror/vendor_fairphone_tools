@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2022-2023 Fairphone B.V.
+# Copyright 2022-2024 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -30,11 +30,19 @@ To use this client:
 
 Refer to the Google Drive (Python) API reference for details:
 * https://developers.google.com/resources/api-libraries/documentation/drive/v3/python/latest/index.html # noqa: E501 # pylint: disable=line-too-long
+
+Exit codes:
+* 0 on success
+* 1 on general errors like usage errors
+* 2 on general connection or download errors
+* 3 if a file to download cannot be found (no matching name or ID found)
+* 4 if multiple matching files are found
 """
 
 import argparse
 from io import FileIO
 import json
+from http.client import IncompleteRead
 import logging
 import os
 from pathlib import Path
@@ -50,7 +58,7 @@ from googleapiclient.http import (  # type: ignore
     MediaIoBaseDownload,
 )
 
-import log
+import log  # type: ignore
 
 # See also https://developers.google.com/drive/api/guides/mime-types
 MIMETYPE_GOOGLE_DRIVE_FOLDER = "application/vnd.google-apps.folder"
@@ -264,8 +272,7 @@ def create_folder(service: Resource, name: str, parent: Optional[str] = None) ->
 
 
 def download_file(service: Resource, file_id: str, out_filepath: str) -> None:
-    """Download a file by id to the provided path.
-    """
+    """Download a file by id to the provided path."""
     request = service.files().get_media(fileId=file_id)
     file = FileIO(out_filepath, mode="wb")
     downloader = MediaIoBaseDownload(file, request)
@@ -512,29 +519,30 @@ def cmd_download_file_by_name(args: argparse.Namespace, service: Resource) -> No
 
     if not files:
         logger.error("No matching file found.")
-        sys.exit(1)
+        return 3
     if len(files) != 1:
         logger.error("Multiple matching files found: %s", files)
-        sys.exit(1)
+        return 4
 
-    file_name = files[0]["name"]
-    file_id = files[0]["id"]
-    logger.info(
-        'Downloading file "%s" with id=%s to %s',
-        file_name,
-        file_id,
-        args.out_filepath,
-    )
-    download_file(service, file_id, args.out_filepath)
+    logger.info('Found file named "%s"', files[0]["name"])
+    args.file_id = files[0]["id"]
+    return cmd_download_file_by_id(args, service)
 
 
 def cmd_download_file_by_id(args: argparse.Namespace, service: Resource) -> None:
+    """Command entry point for "download_file_by_id"."""
     logger.info(
-        'Downloading file with id=%s to %s',
+        "Downloading file with id=%s to %s",
         args.file_id,
         args.out_filepath,
     )
-    download_file(service, args.file_id, args.out_filepath)
+    try:
+        download_file(service, args.file_id, args.out_filepath)
+    except HttpError as error:
+        if error.status_code == 404:
+            logger.exception(json.loads(error.content.decode("utf-8"))["error"]["message"])
+            return 3
+        raise error
 
 
 def cmd_find_file(args: argparse.Namespace, service: Resource) -> Optional[int]:
@@ -857,9 +865,12 @@ def main() -> None:
         exit_code = args.func(args, service)
         sys.exit(exit_code if exit_code is not None else 0)
 
-    except HttpError as error:
-        logger.error(error)
-        raise
+    except HttpError:
+        logger.exception("HttpError occurred.")
+        sys.exit(2)
+    except IncompleteRead:
+        logger.exception("IncompleteRead occurred.")
+        sys.exit(2)
 
 
 if __name__ == "__main__":
