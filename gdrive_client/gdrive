@@ -49,7 +49,7 @@ from pathlib import Path
 import sys
 from typing import Any, Dict, List, Optional, Union
 
-import google.auth  # type: ignore
+import google.auth
 from googleapiclient.discovery import build, Resource  # type: ignore
 from googleapiclient.errors import HttpError  # type: ignore
 from googleapiclient.http import (  # type: ignore
@@ -879,7 +879,7 @@ def main() -> None:
     """Entry point into this command line tool."""
     args = parse_cmdline_arguments()
 
-    creds, _ = google.auth.load_credentials_from_file(
+    creds, _ = google.auth.load_credentials_from_file(  # type: ignore
         filename=os.environ[google.auth.environment_vars.CREDENTIALS]
     )
     try:
