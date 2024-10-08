@@ -100,6 +100,31 @@ def list_drives(service: Resource) -> List[Dict[str, Any]]:
     return drives
 
 
+def get_file_metadata(
+    service: Resource, file_id: str, fields: str = "name,mimeType,md5Checksum,parents"
+) -> Dict[str, Any]:
+    """Query a file's metadata by ID.
+
+    Arguments:
+        service: Google Drive service resource object.
+        file_id: ID of the file (or folder) to query details for.
+        fields: Optionally adjust the fields queried for the file.
+
+    Returns:
+        Mapping of field names to values as requested via fields argument.
+    """
+    result: Dict[str, Any] = (
+        service.files()
+        .get(
+            fileId=file_id,
+            supportsAllDrives=True,
+            fields=fields,
+        )
+        .execute()
+    )
+    return result
+
+
 def list_files(
     service: Resource,
     drive_id: Optional[str] = None,
@@ -530,6 +555,10 @@ def cmd_download_file_by_name(args: argparse.Namespace, service: Resource) -> in
 
 def cmd_download_file_by_id(args: argparse.Namespace, service: Resource) -> int:
     """Command entry point for "download_file_by_id"."""
+    if not args.out_filepath:
+        logger.debug("Output file name not set, querying filename from GDrive.")
+        args.out_filepath = get_file_metadata(service, args.file_id, fields="name")["name"]
+
     logger.info(
         "Downloading file with id=%s to %s",
         args.file_id,
@@ -792,13 +821,13 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         "--file-id",
         help=("Find files by unique file id."),
         type=str,
+        required=True,
     )
     parser_download_file_by_id.add_argument(
         "-o",
         "--out-filepath",
         help="Output filename or path to download the file to.",
         type=str,
-        required=True,
     )
 
     parser_find_file = subparsers.add_parser(
