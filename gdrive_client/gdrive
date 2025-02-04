@@ -552,8 +552,12 @@ def cmd_download_file_by_name(args: argparse.Namespace, service: Resource) -> in
         logger.error("Multiple matching files found: %s", files)
         return 4
 
-    logger.info('Found file named "%s"', files[0]["name"])
+    filename = files[0]["name"]
+    logger.info('Found file named "%s"', filename)
     args.file_id = files[0]["id"]
+    if not args.out_filepath:
+        logger.debug("Output file name not set, using filename from GDrive.")
+        args.out_filepath = filename
     return cmd_download_file_by_id(args, service)
 
 
@@ -817,9 +821,8 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_download_file_by_name.add_argument(
         "-o",
         "--out-filepath",
-        help="Output filename or path to download the file to.",
+        help="Output filename or path to download the file to. Defaults to remote filename.",
         type=str,
-        required=True,
     )
     add_retry_arg(parser_download_file_by_name)
 
@@ -838,7 +841,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_download_file_by_id.add_argument(
         "-o",
         "--out-filepath",
-        help="Output filename or path to download the file to. Use remote filename if not set.",
+        help="Output filename or path to download the file to. Defaults to remote filename.",
         type=str,
     )
     add_retry_arg(parser_download_file_by_id)
