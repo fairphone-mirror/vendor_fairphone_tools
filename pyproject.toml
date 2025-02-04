@@ -1,2 +1,30 @@
 [tool.black]
 line-length = 100
+
+
+[tool.pylint.main]
+
+# Use multiple processes to speed up Pylint. Specifying 0 will auto-detect the
+# number of processors available to use, and will cap the count on Windows to
+# avoid hangs.
+jobs = 0
+
+
+[tool.pylint.basic]
+
+# Good variable names which should always be accepted, separated by a comma.
+good-names = ["e"]  # Allow: `except EType as e:` short variable name
+
+
+[tool.pylint.format]
+
+# Maximum number of characters on a single line.
+max-line-length = 100
+
+
+[tool.pylint.reports]
+
+# Set the output format. Available formats are: text, parseable, colorized, json2
+# (improved json format), json (old json format) and msvs (visual studio). You
+# can also give a reporter class, e.g. mypackage.mymodule.MyReporterClass.
+output-format = "colorized"
