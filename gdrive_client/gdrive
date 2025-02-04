@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2022-2024 Fairphone B.V.
+# Copyright 2022-2025 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -30,6 +30,7 @@ To use this client:
 
 Refer to the Google Drive (Python) API reference for details:
 * https://developers.google.com/resources/api-libraries/documentation/drive/v3/python/latest/index.html # noqa: E501 # pylint: disable=line-too-long
+* https://developers.google.com/drive/api/guides/about-sdk
 
 Exit codes:
 * 0 on success
@@ -676,8 +677,8 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         "-m",
         "--max-entries",
         help=(
-            "Maximum number of entries to query. Defaults to 10. Set to "
-            "negative number to list without limit."
+            "Maximum number of entries to query. Defaults to 10. Set to negative number to list "
+            "without limit."
         ),
         default=10,
         type=int,
@@ -722,15 +723,14 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_upload_file.add_argument(
         "-p",
         "--parent",
-        help=("Parent folder to put the file into. Leave empty to put to My " "Drive's root."),
+        help="Parent folder to put the file into. Leave empty to put to My Drive's root.",
         type=str,
     )
     parser_upload_file.add_argument(
         "-n",
         "--name",
         help=(
-            "Name of the uploaded file in Google Drive. Leave empty to take "
-            "over source file name."
+            "Name of the uploaded file in Google Drive. Leave empty to take over source file name."
         ),
         type=str,
     )
@@ -744,10 +744,9 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         "source_paths",
         metavar="SOURCE_PATH",
         help=(
-            "Local file or folder to upload to Google Drive. Multiple files "
-            "and folders can be uploaded in one run. When uploading folders, "
-            "-r must be set as well. Symbolic links and special files are not "
-            "supported."
+            "Local file or folder to upload to Google Drive. Multiple files and folders can be "
+            "uploaded in one run. When uploading folders, -r must be set as well. Symbolic links "
+            "and special files are not supported."
         ),
         type=Path,
         nargs="+",
@@ -762,7 +761,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_upload.add_argument(
         "-p",
         "--parent",
-        help="Parent folder to upload into. Leave empty to put to My Drive's " "root folder.",
+        help="Parent folder to upload into. Leave empty to put to My Drive's root folder.",
         type=str,
     )
 
@@ -781,9 +780,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_create_folder.add_argument(
         "-p",
         "--parent",
-        help=(
-            "Parent folder to put the new folder into. Leave empty to put to " "My Drive's root."
-        ),
+        help="Parent folder to put the new folder into. Leave empty to put to My Drive's root.",
         type=str,
     )
 
@@ -798,15 +795,15 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_download_file_by_name_filename_args.add_argument(
         "-n",
         "--filename",
-        help=("Find files by unique filename."),
+        help="Find files by unique filename.",
         type=str,
     )
     parser_download_file_by_name_filename_args.add_argument(
         "-c",
         "--filename-contains",
         help=(
-            "Find file with containing a string. If set multiple times, all of "
-            'the "contains" parameters must match.'
+            'Find file with containing a string. If set multiple times, all of the "contains" '
+            "parameters must match."
         ),
         type=str,
         action="append",
@@ -834,21 +831,21 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_download_file_by_id.add_argument(
         "-i",
         "--file-id",
-        help=("Find files by unique file id."),
+        help="Find files by unique file id.",
         type=str,
         required=True,
     )
     parser_download_file_by_id.add_argument(
         "-o",
         "--out-filepath",
-        help="Output filename or path to download the file to.",
+        help="Output filename or path to download the file to. Use remote filename if not set.",
         type=str,
     )
     add_retry_arg(parser_download_file_by_id)
 
     parser_find_file = subparsers.add_parser(
         "find_file",
-        help="Find files by name on a Drive. Print attributes of matching files " "as json.",
+        help="Find files by name on a Drive. Print attributes of matching files as json.",
     )
     parser_find_file.set_defaults(func=cmd_find_file)
     parser_find_file_filename_args = parser_find_file.add_mutually_exclusive_group(required=True)
@@ -862,8 +859,8 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         "-c",
         "--filename-contains",
         help=(
-            "Find file with containing a string. If set multiple times, all of "
-            'the "contains" parameters must match.'
+            'Find file with containing a string. If set multiple times, all of the "contains" '
+            "parameters must match."
         ),
         type=str,
         action="append",
