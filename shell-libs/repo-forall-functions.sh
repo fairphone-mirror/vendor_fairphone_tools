@@ -44,20 +44,24 @@ DRY_RUN="${DRY_RUN:-false}" # If set to true, run ssh/git commands without modif
 #   REPO_PROJECT
 skip_repo_mirror_internal_project()
 {
-    case "${REPO_PROJECT}" in
-        # AOSP tooling and manifest
-        git-repo|platform/manifest)
-            exit 0
-            ;;
-        # Qualcomm/CodeLinaro manifests
-        la/system/manifest|la/vendor/manifest)
-            exit 0
-            ;;
-        # Fairphone Gerrit manifest
-        manifest)
-            exit 0
-            ;;
-    esac
+    # Skip AOSP tooling
+    if [ "${REPO_PROJECT}" = "git-repo" ]; then
+        exit 0
+    fi
+
+    # REPO_TOP is a custom variable that needs to be set from the outside.
+    # We need to explicitly unset GIT_DIR, which is set by repo forall when run
+    # in a mirror, which would break this command, conflicting with the -C
+    # essentially.
+    local manifest_url
+    manifest_url="$(env -u GIT_DIR git -C "${REPO_TOP}"/.repo/manifests/ remote get-url origin)"
+    local project_url
+    project_url="$(git remote get-url "${REPO_REMOTE}")"
+
+    # Skip a project if it has the same remote URL as the manifest project.
+    if [ "${manifest_url%.git}" = "${project_url%.git}" ]; then
+        exit 0
+    fi
 }
 
 # Check if a reference exists on project remote.
