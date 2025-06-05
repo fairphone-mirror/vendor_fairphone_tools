@@ -717,7 +717,7 @@ repo_forall_functions="${SHELL_LIBS}/repo-forall-functions.sh"
 if [ ! -f "${repo_forall_functions}" ] ; then
     log_e "Unable to find repo-forall-functions.sh"
 fi
-repo_forall_args=(--abort-on-errors --verbose -p "${REPO_PROJECTS[@]}")
+repo_forall_args=(--verbose -p "${REPO_PROJECTS[@]}")
 if [ -n "${MANIFEST_GROUPS}" ]; then
     repo_forall_args+=("--groups=${MANIFEST_GROUPS}")
 fi
