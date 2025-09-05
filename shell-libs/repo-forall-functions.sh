@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Copyright 2018-2023 Fairphone B.V.
+# Copyright 2018-2025 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -294,6 +294,12 @@ _git_push()
         log_e "Source reference is empty, which would lead to delete on remote. Aborting."
     elif [ -z "${target_ref}" ]; then
         log_e "Target reference is empty."
+    fi
+    # If src_ref is an annotated tag and target_ref a branch, then we need to dereference the tag
+    # object to the underlying commit first. Pushing tag objects to branches directly is invalid.
+    # Adding ^{} to commit references is just a no-op, so it's always safe to add.
+    if [[ "${target_ref}" =~ refs/heads/*  ]]; then
+        src_ref="${src_ref}^{}"
     fi
     local ref_spec="${src_ref}:${target_ref}"
 
