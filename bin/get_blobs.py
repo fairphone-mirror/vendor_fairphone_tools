@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2019-2022 Fairphone B.V.
+# Copyright 2019-2025 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -36,6 +36,10 @@ BLOBS_BASE_URL = "https://storage.googleapis.com/fairphone-updates/"
 BLOBS_PATHS = {
     "FP2": "14812f31-efc8-4f57-a419-e14bb878e6dc/",
     "FP3": "fp3/b70c2cfc-09c1-4959-a82e-3428370f25d1/",
+    "FP4": "fp4/1cb3eb45-8b06-48da-9986-92067ce8a781/",
+    "FP5": "fp5/38fe08b7-39f7-4a59-aff1-46d74cfab186/",
+    "FP6": "fp6/d7467c7c-0355-40e0-bdd0-fdb92cdca113/",
+    "FPx": "fpx/b1347850-5685-429a-987f-829e7c8bd443/",
 }
 
 
