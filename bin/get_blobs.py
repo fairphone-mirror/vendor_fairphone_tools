@@ -58,10 +58,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
 
     """
     parser = argparse.ArgumentParser(
-        description=(
-            "Download and extract required proprietary blobs in the source "
-            "tree."
-        )
+        description=("Download and extract required proprietary blobs in the source tree.")
     )
     parser.add_argument(
         "--device",
@@ -79,9 +76,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         required=True,
         help="Directory to store the blobs in.",
     )
-    parser.add_argument(
-        "--quiet", action="store_true", help="Print only fatal errors."
-    )
+    parser.add_argument("--quiet", action="store_true", help="Print only fatal errors.")
     return parser.parse_args()
 
 
@@ -99,7 +94,7 @@ def progress_bar(count: int, total: int, status: str = "") -> None:
     percents = round(100.0 * count / float(total), 1)
     _bar = "=" * filled_len + "-" * (bar_len - filled_len)
 
-    sys.stdout.write("[%s] %s%s ... %s\r" % (_bar, percents, "%", status))
+    sys.stdout.write(f"[{_bar}] {percents}%s ... {status}\r")
     sys.stdout.flush()
 
 
@@ -114,12 +109,8 @@ def download_with_progress(url: str, target_file_name: Path) -> None:
         GetBlobsError: In case of errors, after logging the reason of the error.
     """
     try:
-        with urllib.request.urlopen(url) as response, open(
-            target_file_name, "wb"
-        ) as out_file:
-            file_size = int(  # type: ignore
-                response.getheader("content-length")  # type: ignore
-            )
+        with urllib.request.urlopen(url) as response, target_file_name.open("wb") as out_file:
+            file_size = int(response.getheader("content-length"))
             chunk_size = int(max(4096, file_size / 100))
             downloaded_data = 0
             while downloaded_data < file_size:
@@ -129,19 +120,17 @@ def download_with_progress(url: str, target_file_name: Path) -> None:
                 progress_bar(
                     downloaded_data,
                     file_size,
-                    "[ {} MB / {} MB ]".format(
-                        round((downloaded_data / 1024) / 1024, 2),
-                        round((file_size / 1024) / 1024, 2),
-                    ),
+                    f"[ {round((downloaded_data / 1024) / 1024, 2)} MB / "
+                    f"{round((file_size / 1024) / 1024, 2)} MB ]",
                 )
             print("")  # To properly begin a new line
             __log__.info("Download completed.")
     except urllib.error.HTTPError as e:
         __log__.error("HTTP response: %d %s", e.code, e.reason)
-        raise GetBlobsError()
-    except urllib.error.URLError:
+        raise GetBlobsError() from e
+    except urllib.error.URLError as e:
         __log__.error("Malformed download URL")
-        raise GetBlobsError()
+        raise GetBlobsError() from e
 
 
 def extract_archive(
@@ -167,25 +156,26 @@ def extract_archive(
     """
     __log__.info("Extracting the archive...")
     try:
-        archive = tarfile.open(archive_file_name)
-        archive.extractall(tmp_path)
-    except (tarfile.ReadError, tarfile.CompressionError):
+        with tarfile.open(archive_file_name) as archive:
+            archive.extractall(tmp_path)
+    except (tarfile.ReadError, tarfile.CompressionError) as e:
         __log__.error("Archive file is corrupted.")
-        raise GetBlobsError()
-    except tarfile.ExtractError:
+        raise GetBlobsError() from e
+    except tarfile.ExtractError as e:
         __log__.error("Extraction error.")
-        raise GetBlobsError()
+        raise GetBlobsError() from e
     __log__.info("Extraction complete.")
 
     # Executing makeself archive
     try:
         subprocess.run(
-            "{} --noexec --target {}".format(script_file_name, target_path),
+            f"{script_file_name} --noexec --target {target_path}",
+            check=True,
             shell=True,
         )
-    except OSError:
+    except OSError as e:
         __log__.error("Cannot execute self-extracting archive.")
-        raise GetBlobsError()
+        raise GetBlobsError() from e
 
 
 def main() -> None:
@@ -224,7 +214,7 @@ def main() -> None:
         # Extract the self-extracting archive
         extract_archive(
             archive_file_name=archive_file_name,
-            script_file_name="{}.sh".format(tmp_path / base_name),
+            script_file_name=f"{tmp_path / base_name}.sh",
             target_path=args.blobs_dir,
             tmp_path=tmp_path,
         )
