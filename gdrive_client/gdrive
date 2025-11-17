@@ -646,6 +646,27 @@ def cmd_find_file(args: argparse.Namespace, service: Resource) -> int:
     return 0 if all_checksums_match else 1
 
 
+def cmd_move(args: argparse.Namespace, service: Resource) -> int:
+    """Command entry point for "move"."""
+    parents = get_file_metadata(service, args.file_id, fields="parents")["parents"]
+    if len(parents) != 1:
+        logger.error(
+            "Move is only supported for files with exactly one parent, got %s.", len(parents)
+        )
+        return 1
+
+    logger.info("Moving file %s from parent %s to %s", args.file_id, parents[0], args.destination)
+
+    service.files().update(
+        fileId=args.file_id,
+        removeParents=parents[0],
+        addParents=args.destination,
+        supportsAllDrives=True,
+    ).execute()
+
+    return 0
+
+
 def parse_cmdline_arguments() -> argparse.Namespace:
     """Parse the command line arguments.
 
@@ -882,6 +903,32 @@ def parse_cmdline_arguments() -> argparse.Namespace:
             "thus binary files only."
         ),
         type=Path,
+    )
+
+    parser_move = subparsers.add_parser(
+        "move",
+        help=(
+            "Move an item to different location. This effectively replaces the current parent with "
+            "a new one. Fails if the file has multiple parents."
+        ),
+    )
+    parser_move.set_defaults(func=cmd_move)
+    parser_move.add_argument(
+        "-i",
+        "--file-id",
+        help="File ID of the file or folder to move.",
+        type=str,
+        required=True,
+    )
+    parser_move.add_argument(
+        "-d",
+        "--destination",
+        help=(
+            "File ID of the destination folder, or destination Google Drive ID to place into the "
+            "drive root."
+        ),
+        type=str,
+        required=True,
     )
 
     args = parser.parse_args()
