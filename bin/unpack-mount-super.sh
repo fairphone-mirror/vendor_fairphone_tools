@@ -88,7 +88,9 @@ parse_args() {
 
     IMAGES_DIR="$(dirname "${SUPER_IMAGES[0]}")"
     declare -rg IMAGES_DIR
-    declare -rg UNPACK_DIR="${SUPER_IMAGES[0]}_lpunpack"
+    # Set unpack folder name based on main super image name, but always strip .raw suffix to end up
+    # with the same name on initial run and later runs with .raw already exists.
+    declare -rg UNPACK_DIR="${SUPER_IMAGES[0]%*.raw}_lpunpack"
 }
 
 _get_raw_super_image() {
