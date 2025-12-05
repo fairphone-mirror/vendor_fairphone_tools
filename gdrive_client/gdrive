@@ -59,7 +59,7 @@ from googleapiclient.http import (  # type: ignore
     MediaIoBaseDownload,
 )
 
-import log  # type: ignore
+import log
 
 # See also https://developers.google.com/drive/api/guides/mime-types
 MIMETYPE_GOOGLE_DRIVE_FOLDER = "application/vnd.google-apps.folder"
@@ -506,18 +506,14 @@ def cmd_upload(args: argparse.Namespace, service: Resource) -> None:
         for source in args.source_paths:
             if source.is_dir():
                 args.parser.error(
-                    'Source path is a directory but "--recursive" argument was not set: %s',
-                    str(source),
+                    f'Source path is a directory but "--recursive" argument was not set: {source}'
                 )
             if source.is_symlink():
-                args.parser.error(
-                    "Source path is a symbolic link, not supported: %s",
-                    str(source),
-                )
+                args.parser.error(f"Source path is a symbolic link, not supported: {source}")
             if not source.is_dir() and not source.is_file():
                 args.parser.error(
-                    "Source is a special file, not supported (Could be device, FIFO, etc): %s",
-                    str(source),
+                    f"Source is a special file, not supported (Could be device, FIFO, etc): "
+                    f"{source}"
                 )
 
     for source in args.source_paths:

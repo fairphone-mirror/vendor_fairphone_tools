@@ -1,4 +1,5 @@
 """Maintain a global logger instance."""
+
 from argparse import ArgumentParser, FileType
 import logging
 import sys
