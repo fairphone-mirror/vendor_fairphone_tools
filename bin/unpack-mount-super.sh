@@ -3,8 +3,8 @@
 set -e
 set -u
 
-if [ -n "${OTATOLS_DIR:-}" ]; then
-    export PATH="${OTATOLS_DIR}/bin:${PATH}"
+if [ -n "${OTATOOLS_DIR:-}" ]; then
+    export PATH="${OTATOOLS_DIR}/bin:${PATH}"
 fi
 
 LOGICAL_IMAGES_SUFFIX="_a.img"
@@ -44,6 +44,25 @@ Optional parameters:
     EXTRACT_ROOT: Use \`ext2rd\` to extract the virtual partition images in this folder.
         See https://github.com/nlitsme/extfstools
 EOF
+}
+
+check_tools() {
+    local -ra required_tools=(lpunpack simg2img)
+
+    local -a missing_tools=()
+    local tool
+    for tool in "${required_tools[@]}"; do
+        if ! which "${tool}" &>/dev/null; then
+            missing_tools+=("${tool}")
+        fi
+    done
+
+    if [ "${#missing_tools[@]}" -ne 0 ]; then
+        echo >&2 "ERROR: Required tools not found: ${missing_tools[*]}
+    Make sure to have them in your path or set OTATOOLS_DIR to an unzip otatools.zip built from an
+    Android version not older than the one you intend to process here."
+        exit 1
+    fi
 }
 
 parse_args() {
@@ -186,6 +205,7 @@ mount_or_extract_and_symlink() {
 }
 
 
+check_tools
 parse_args "$@"
 get_raw_super_images
 determine_images
