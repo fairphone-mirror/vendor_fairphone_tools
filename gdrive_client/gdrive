@@ -316,6 +316,7 @@ def upload_file(
     file_path: Path,
     upload_name: Optional[str] = None,
     parent: Optional[str] = None,
+    num_retries: int = 0,
 ) -> str:
     """Create a file with contents to a Google Drive folder.
 
@@ -326,6 +327,7 @@ def upload_file(
             source file.
         parent: Optional. ID of the parent folder. By default, the new file will be put into the
             root folder of the account's "My Drive".
+        num_retries: Optional. Number of times to retry upload if the initial attempt failed.
 
     Returns:
         ID of the created folder in the Google Drive.
@@ -335,31 +337,43 @@ def upload_file(
     if not file_path.is_file():
         raise RuntimeError(f"Source is not a file: {str(file_path)}")
 
-    media = MediaFileUpload(
-        filename=str(file_path),
-        mimetype=None,  # let the lib or GDrive guess the mime type
-        chunksize=-1,  # upload in one go if possible
-        resumable=True,  # resume might be needed for big files
-    )
-    logger.info(
-        "Starting upload of %s (%s)",
-        file_path,
-        sizeof_fmt(file_path.stat().st_size),
-    )
+    # Follow the vague API definition in MediaIoBaseDownload for "num_retries"
+    max_attempts = num_retries + 1
 
-    uploaded_id = create_file(
-        service=service,
-        name=upload_name if upload_name else file_path.name,
-        parent=parent,
-        media_body=media,
-    )
+    for attempt in range(1, max_attempts + 1):
+        try:
+            media = MediaFileUpload(
+                filename=str(file_path),
+                mimetype=None,  # let the lib or GDrive guess the mime type
+                chunksize=-1,  # upload in one go if possible
+                resumable=True,  # resume might be needed for big files
+            )
+            logger.info(
+                "Starting upload of %s (%s)",
+                file_path,
+                sizeof_fmt(file_path.stat().st_size),
+            )
+
+            uploaded_id = create_file(
+                service=service,
+                name=upload_name if upload_name else file_path.name,
+                parent=parent,
+                media_body=media,
+            )
+        except HttpError as error:
+            if attempt == max_attempts:
+                logger.error("Upload failed after %i attempts.", max_attempts)
+                raise error
+
+            logger.exception(json.loads(error.content.decode("utf-8"))["error"]["message"])
+            logger.warning("Upload attempt %i/%i failed. Trying again.", attempt + 1, max_attempts)
 
     logger.info("Uploaded file %s as fileId=%s", str(file_path), uploaded_id)
     return uploaded_id
 
 
 def upload_folder_recursively(
-    service: Resource, folder_path: Path, parent: Optional[str] = None
+    service: Resource, folder_path: Path, parent: Optional[str] = None, num_retries: int = 0
 ) -> str:
     """Upload a local folder into a Google Drive parent folder.
 
@@ -409,10 +423,17 @@ def upload_folder_recursively(
             logger.warning("Ignoring special file: %s (Could be device, FIFO, etc.)", entry)
 
     for file in files:
-        upload_file(service=service, file_path=file, parent=current_dir_file_id)
+        upload_file(
+            service=service, file_path=file, parent=current_dir_file_id, num_retries=num_retries
+        )
 
     for sub_dir in sub_dirs:
-        upload_folder_recursively(service=service, folder_path=sub_dir, parent=current_dir_file_id)
+        upload_folder_recursively(
+            service=service,
+            folder_path=sub_dir,
+            parent=current_dir_file_id,
+            num_retries=num_retries,
+        )
 
     logger.info("Folder upload done: %s to id=%s", str(folder_path), current_dir_file_id)
 
@@ -488,6 +509,7 @@ def cmd_upload_file(args: argparse.Namespace, service: Resource) -> None:
         file_path=Path(args.file),
         upload_name=args.name,
         parent=args.parent,
+        num_retries=args.num_retries,
     )
     print(uploaded_id)
 
@@ -518,9 +540,16 @@ def cmd_upload(args: argparse.Namespace, service: Resource) -> None:
 
     for source in args.source_paths:
         if source.is_dir():
-            upload_folder_recursively(service=service, folder_path=source, parent=args.parent)
+            upload_folder_recursively(
+                service=service,
+                folder_path=source,
+                parent=args.parent,
+                num_retries=args.num_retries,
+            )
         else:
-            upload_file(service=service, file_path=source, parent=args.parent)
+            upload_file(
+                service=service, file_path=source, parent=args.parent, num_retries=args.num_retries
+            )
 
 
 def cmd_download_file_by_name(args: argparse.Namespace, service: Resource) -> int:
@@ -755,6 +784,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         ),
         type=str,
     )
+    add_retry_arg(parser_upload_file)
 
     parser_upload = subparsers.add_parser(
         "upload",
@@ -785,6 +815,7 @@ def parse_cmdline_arguments() -> argparse.Namespace:
         help="Parent folder to upload into. Leave empty to put to My Drive's root folder.",
         type=str,
     )
+    add_retry_arg(parser_upload)
 
     parser_create_folder = subparsers.add_parser(
         "create_folder",
