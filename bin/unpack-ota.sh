@@ -83,6 +83,27 @@ RADIO_FILES_FP4=(
     ddr zeros_5sectors.bin
     core_nhlos Core_NON-HLOS.bin
 )
+RADIO_FILES_FP5=(
+    abl abl.elf
+    aop aop.mbn
+    bluetooth BTFM.bin
+    cpucp cpucp.elf
+    devcfg devcfg.mbn
+    dsp dspso.bin
+    featenabler featenabler.mbn
+    hyp hypvm.mbn
+    imagefv imagefv.elf
+    keymaster km41.mbn
+    modem NON-HLOS.bin
+    multiimgoem multi_image.mbn
+    qupfw qupv3fw.elf
+    shrm shrm.elf
+    studybk study.tar
+    tz tz.mbn
+    uefisecapp uefi_sec.mbn
+    xbl xbl.elf
+    xbl_config xbl_config.elf
+)
 
 parse_args() {
     SOURCE_BUILD_DIR=
@@ -113,6 +134,7 @@ parse_args() {
 
     case "${DEVICE}" in
         FP4) RADIO_FILES=("${RADIO_FILES_FP4[@]}") ;;
+        FP5) RADIO_FILES=("${RADIO_FILES_FP5[@]}") ;;
         *)
             echo >&2 "ERROR: Unsupported device: ${DEVICE}"
             usage
