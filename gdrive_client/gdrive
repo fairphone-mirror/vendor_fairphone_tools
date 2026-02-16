@@ -360,6 +360,7 @@ def upload_file(
                 parent=parent,
                 media_body=media,
             )
+            break
         except HttpError as error:
             if attempt == max_attempts:
                 logger.error("Upload failed after %i attempts.", max_attempts)
