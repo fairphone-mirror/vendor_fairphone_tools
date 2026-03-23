@@ -26,8 +26,11 @@ __log__ = logging.getLogger(__name__)
 
 PUBLIC_MANIFEST_REMOTE = {"name": "origin", "fetch": ".."}
 PROJECT_FOR_INTERNAL_ONLY = [
+    "device/fairphone/fp-proprietary",
     "device/fairphone/fp3-gms",
     "device/fairphone/fp3-proprietary",
+    "device/fairphone/fp4-proprietary",
+    "platform/prebuilts/mainline-module_sdk",
     "platform/vendor/partner_modules",
     "platform/vendor/widevine",
     "vendor/fairphone/firmware",
