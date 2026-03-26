@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2019-2022 Fairphone B.V.
+# Copyright 2019-2026 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -26,26 +26,15 @@ __log__ = logging.getLogger(__name__)
 
 PUBLIC_MANIFEST_REMOTE = {"name": "origin", "fetch": ".."}
 PROJECT_FOR_INTERNAL_ONLY = [
-    "device/fairphone/fp2-gms",
-    "device/fairphone/fp2-open",
-    "device/fairphone/fp2-proprietary",
     "device/fairphone/fp3-gms",
     "device/fairphone/fp3-proprietary",
-    "vendor/dozuki/apps/iFixit",
+    "platform/vendor/partner_modules",
+    "platform/vendor/widevine",
     "vendor/fairphone/firmware",
-    "vendor/fairphone/fp2-gms",
-    "vendor/fairphone/fp2-open",
     "vendor/fairphone/fp3-gms",
     "vendor/fairphone/proprietary-apps",
     "vendor/google/partner_gms",
-    "vendor/google/unbundled_apps",
-    "vendor/google-extra/apps/GoogleCamera",
-    "vendor/orange",
-    "vendor/orange/appsorange",
     "vendor/tuxera",
-    "fp2/vendor/google-gms-7.1-201803",
-    "platform/vendor/partner_modules",
-    "platform/vendor/widevine",
 ]
 
 
