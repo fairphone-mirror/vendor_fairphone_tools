@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Copyright 2018-2025 Fairphone B.V.
+# Copyright 2018-2026 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -36,6 +36,7 @@ export NEW_TAG_ANNOTATION_MESSAGE=
 export PUSH_BRANCH_PREFIX=
 export PUSH_SKIP_VALIDATION=false
 export TRY_QUALIFYING_REFS=false
+export USE_DEST_BRANCH_FALLBACK=false
 
 # Default values for internal parameters
 CREATE_PROJECTS=
@@ -143,6 +144,11 @@ Options:
                                   query remote heads and tags to find the
                                   matching one. If both, branch and tag. with
                                   matching name exist, fail the sync job.
+--use-dest-branch-fallback      : If the current revision is immutable, such as
+                                  a SHA1, a tag or a change, then we can't push
+                                  back to it. Substitute with dest_branch, if
+                                  defined; otherwise fail. See also similar
+                                  logic in repo tools' subcmds/start.py.
 -g, --groups "<group>,..."      : Quote enclosed, comma separated, manifest
                                   groups.
                                   Default: unset (all but "notdefault" projects)
@@ -450,6 +456,7 @@ _import_remote_tag_with_new_tag_fallback()
 #   REPO_RREV
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
+#   USE_DEST_BRANCH_FALLBACK
 # Arguments:
 #   None
 # Returns:
@@ -608,6 +615,10 @@ while [ $# -gt 0 ]; do
             ;;
         --try-qualifying-refs)
             export TRY_QUALIFYING_REFS=true
+            shift 1
+            ;;
+        --use-dest-branch-fallback)
+            export USE_DEST_BRANCH_FALLBACK=true
             shift 1
             ;;
         -g|--groups)

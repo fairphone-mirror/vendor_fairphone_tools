@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Copyright 2018-2025 Fairphone B.V.
+# Copyright 2018-2026 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -31,6 +31,8 @@ set -u
 # Environment variables:
 DEBUG="${DEBUG:-}"
 DRY_RUN="${DRY_RUN:-false}" # If set to true, run ssh/git commands without modify remote.
+
+readonly SHA1_REGEX="^[0-9a-z]{40}$"
 
 
 # Bail out if the current project is git-repo or platform/manifest
@@ -437,6 +439,9 @@ fetch_remote_ref()
     elif [[ "${from_ref}" == refs/heads/* ]]; then
         # Fetch via branch name. This create a local reference under the remote.
         ref_spec="${from_ref#refs/heads/}"
+    elif [[ "${from_ref}" =~ ${SHA1_REGEX} ]]; then
+        # Fetch commit SHA1, store as FETCH_HEAD only, no persistent local reference.
+        ref_spec="${from_ref}"
     else
         log_e "Invalid source reference: \"${from_ref}\""
     fi
@@ -694,18 +699,39 @@ fetch_and_push_tag_to_gerrit_fall_back_to_new_tag()
 #   REPO_REMOTE
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
+#   USE_DEST_BRANCH_FALLBACK
 # Arguments:
-#   None
+#   ref_param: Reference to push
 # Returns:
 #   None
 _push_reference()
 {
-    local ref_parm="$1"
+    local -r ref_param="$1"
     local result=0
-    reference=$(_qualify_remote_ref "${ref_parm}") || result=$?
-    if [ "${result}" -ne 0 ]; then
-        log_e \
-            "Cannot push on project ${REPO_PROJECT}: Cannot resolve target reference ${ref_parm}."
+
+    local push_sha1_to_dest_branch=false
+    if [[ "${ref_param}" =~ ${SHA1_REGEX} ]]; then
+        # If current project revision is a commit SHA1, then the only possible
+        # fallback to push to, exposed via REPO_* environment is
+        # REPO_DEST_BRANCH, if dest-branch is set in the current repo manifest.
+        push_sha1_to_dest_branch=true
+        local -r reference="${ref_param}"
+        if [ "${USE_DEST_BRANCH_FALLBACK}" != true ]; then
+            log_e \
+                "Cannot push on project ${REPO_PROJECT}: ${ref_param} is a commit SHA1 and USE_DEST_BRANCH_FALLBACK is not enabled. REPO_DEST_BRANCH would be \"${REPO_DEST_BRANCH}\""
+        fi
+        if [ -z "${REPO_DEST_BRANCH:-}" ]; then
+            log_e \
+                "Cannot push on project ${REPO_PROJECT}: ${ref_param} is a commit SHA1 and current repo manifest has no dest-branch set."
+        fi
+    else
+        # Try qualifying ref if requested, but only if it's not a SHA1.
+        local -r reference=$(_qualify_remote_ref "${ref_param}") || result=$?
+        if [ "${result}" -ne 0 ]; then
+            log_e \
+                "Cannot push on project ${REPO_PROJECT}: Cannot resolve target reference ${ref_param}."
+        fi
+
     fi
 
     # Fetch and unshallow if necessary.
@@ -720,8 +746,13 @@ _push_reference()
         local branch_name="${reference/refs\/heads\//}"
         src_ref=$(_resolve_remote_branch "${branch_name}")
         target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${branch_name}"
+    elif "${push_sha1_to_dest_branch}"; then
+        # Push current revision to dest-branch if enabled and validated above.
+        src_ref="${reference}"
+        # Make sure we have refs/heads/ prefix, but avoid duplicating an existing prefix.
+        target_ref="refs/heads/${PUSH_BRANCH_PREFIX}${REPO_DEST_BRANCH#refs/heads/}"
     else
-        log_e "Can't resolve source ref from ${ref_parm}, resolved to ${reference}."
+        log_e "Can't resolve source ref from ${ref_param}, resolved to ${reference}."
     fi
 
     _git_push "${src_ref}" "${target_ref}"
@@ -738,6 +769,7 @@ _push_reference()
 #   REPO_RREV
 #   TARGET_GERRIT_NAME
 #   TRY_QUALIFYING_REFS
+#   USE_DEST_BRANCH_FALLBACK
 # Arguments:
 #   None
 # Returns:
