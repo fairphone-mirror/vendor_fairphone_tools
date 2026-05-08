@@ -396,8 +396,12 @@ add_project_to_gerrit()
         # set in the calling code.
         log_e "TARGET_GERRIT_PARENT_PROJECT not defined."
     fi
+
     # Does project exist on remote?
-    if [ -n "$(_ssh_gerrit ls-projects -r "^${REPO_PROJECT}$")" ]; then
+    # .git suffix: Depending on manifest remote, we might the suffix in REPO_PROJECT.
+    # `create-project` ignores the suffix (it will add it internally again).
+    # `ls-projects` always reports without suffix.
+    if [ -n "$(_ssh_gerrit ls-projects -r "^${REPO_PROJECT%*.git}$")" ]; then
         return
     fi
 
