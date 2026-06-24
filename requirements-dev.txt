@@ -1,10 +1,10 @@
 bashate ~= 2.1.0
-black ~= 25.1.0
-flake8 ~= 7.1.1
+black ~= 26.5.1
+flake8 ~= 7.3.0
 flake8-docstrings
-lxml ~= 5.3.0
+lxml ~= 6.1.1
 lxml-stubs
-mypy ~= 1.14.1
-pep8-naming
-pylint ~= 3.3.4
+mypy ~= 2.1.0
+pep8-naming ~= 0.15.1
+pylint ~= 4.0.6
 sphinx ~= 5.0.2
