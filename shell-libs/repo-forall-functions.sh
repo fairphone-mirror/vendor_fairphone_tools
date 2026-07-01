@@ -66,6 +66,36 @@ skip_repo_mirror_internal_project()
     fi
 }
 
+# Gets the target project name, applying mappings if defined via --map-project
+#
+# Globals:
+#   REPO_PROJECT
+#   PROJECT_MAPPINGS
+# Returns:
+#   Echoes the mapped project name, or the original REPO_PROJECT if no mapping matches.
+get_target_project_name() {
+    local target_project="${REPO_PROJECT}"
+
+    if [ -n "${PROJECT_MAPPINGS:-}" ]; then
+        local mapping
+        # Iterate over the space-separated list of SOURCE:TARGET mappings
+        for mapping in ${PROJECT_MAPPINGS}; do
+            local source_name="${mapping%:*}"
+            local mapped_name="${mapping#*:}"
+
+            if [ "${REPO_PROJECT}" = "${source_name}" ]; then
+                target_project="${mapped_name}"
+                break
+            fi
+        done
+    fi
+
+    echo "${target_project}"
+}
+
+export TARGET_PROJECT
+TARGET_PROJECT=$(get_target_project_name)
+
 # Check if a reference exists on project remote.
 #
 # Globals:
@@ -371,10 +401,18 @@ _ssh_gerrit()
 #   None
 add_git_remote()
 {
-    if [ -z "$(git config --get "remote.${TARGET_GERRIT_NAME}.url")" ] ; then
-        log_i "Adding remote '${TARGET_GERRIT_NAME}' to ${REPO_PROJECT}"
-        local gerrit="ssh://${TARGET_GERRIT_URL}:${TARGET_GERRIT_PORT}"
-        git remote add "${TARGET_GERRIT_NAME}" "${gerrit}/${REPO_PROJECT}"
+    local gerrit="ssh://${TARGET_GERRIT_URL}:${TARGET_GERRIT_PORT}"
+    local expected_url="${gerrit}/${TARGET_PROJECT}"
+    local current_url
+
+    current_url=$(git config --get "remote.${TARGET_GERRIT_NAME}.url" || true)
+
+    if [ -z "${current_url}" ] ; then
+        log_i "Adding remote '${TARGET_GERRIT_NAME}' to mapped project ${TARGET_PROJECT} (Source: ${REPO_PROJECT})"
+        git remote add "${TARGET_GERRIT_NAME}" "${expected_url}"
+    elif [ "${current_url}" != "${expected_url}" ] ; then
+        log_i "Updating remote '${TARGET_GERRIT_NAME}' to mapped project ${TARGET_PROJECT} (Source: ${REPO_PROJECT})"
+        git remote set-url "${TARGET_GERRIT_NAME}" "${expected_url}"
     fi
 }
 
@@ -401,20 +439,20 @@ add_project_to_gerrit()
     # .git suffix: Depending on manifest remote, we might the suffix in REPO_PROJECT.
     # `create-project` ignores the suffix (it will add it internally again).
     # `ls-projects` always reports without suffix.
-    if [ -n "$(_ssh_gerrit ls-projects -r "^${REPO_PROJECT%*.git}$")" ]; then
+    if [ -n "$(_ssh_gerrit ls-projects -r "^${TARGET_PROJECT%*.git}$")" ]; then
         return
     fi
 
     if [ "${DRY_RUN}" != true ] ; then
         local result=0
-        _ssh_gerrit create-project "${REPO_PROJECT}" \
+        _ssh_gerrit create-project "${TARGET_PROJECT}" \
             -p "${TARGET_GERRIT_PARENT_PROJECT}" || result=$?
         if [ $result -eq 0 ] ; then
-            log_i " ${REPO_PROJECT} added to ${TARGET_GERRIT_URL}"
+            log_i " ${TARGET_PROJECT} added to ${TARGET_GERRIT_URL} (Mapped from: ${REPO_PROJECT})"
         fi
     else
         # No dry-run options exists for 'gerrit create-project'
-        log_i "ssh gerrit create-project ${REPO_PROJECT} -p" \
+        log_i "ssh gerrit create-project ${TARGET_PROJECT} -p" \
             "${TARGET_GERRIT_PARENT_PROJECT}"
     fi
 }

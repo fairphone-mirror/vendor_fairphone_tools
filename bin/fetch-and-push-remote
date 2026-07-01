@@ -37,6 +37,7 @@ export PUSH_BRANCH_PREFIX=
 export PUSH_SKIP_VALIDATION=false
 export TRY_QUALIFYING_REFS=false
 export USE_DEST_BRANCH_FALLBACK=false
+export PROJECT_MAPPINGS=""
 
 # Default values for internal parameters
 CREATE_PROJECTS=
@@ -166,6 +167,9 @@ Options:
 -cp, --create-projects          : Create missing projects on the target Gerrit.
                                   By default, the script assumes that all
                                   relevant projects exist already.
+--map-project SOURCE:TARGET     : Map a source project name to a different target
+                                  project name on the target Gerrit server.
+                                  Can be passed multiple times.
 --dry-run                       : Run git and ssh commands but do not modify
                                   remote.
 -d, --debug                     : Show commands being run. I.e. set -x.
@@ -653,6 +657,14 @@ while [ $# -gt 0 ]; do
         -cp|--create-projects)
             CREATE_PROJECTS=true
             shift 1
+            ;;
+        --map-project)
+            if [ $# -lt 2 ]; then
+                _usage >&2
+                exit 1
+            fi
+            PROJECT_MAPPINGS="${PROJECT_MAPPINGS} $2"
+            shift 2
             ;;
         --dry-run)
             export DRY_RUN=true
