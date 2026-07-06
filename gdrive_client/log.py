@@ -5,7 +5,6 @@ import logging
 import sys
 from typing import IO, Text
 
-
 LOG_LEVEL = logging.INFO
 LOG_FORMAT = "%(asctime)s | [%(levelname)s] %(name)s: %(message)s"
 LEVELS = [

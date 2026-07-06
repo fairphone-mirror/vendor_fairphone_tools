@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2022-2025 Fairphone B.V.
+# Copyright 2022-2026 Fairphone B.V.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -41,14 +41,17 @@ Exit codes:
 """
 
 import argparse
+from collections.abc import Sequence
 from io import FileIO
 import json
 from http.client import IncompleteRead
 import logging
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any, Dict, List, Optional, Union
+import urllib.parse
 
 import google.auth
 from googleapiclient.discovery import build, Resource  # type: ignore
@@ -693,6 +696,50 @@ def cmd_move(args: argparse.Namespace, service: Resource) -> int:
     return 0
 
 
+class FileIdOrUrlValidator(argparse.Action):
+    """argparse validator for Google Drive file ID or share URL.
+
+    Allow passing either a Google Drive file ID or copy pasting a full share URL into file ID
+    arguments. If a share URL is posted, validate its format and extract the file ID from it.
+    """
+
+    drive_file_id_regex = re.compile("^[a-zA-Z0-9_]+$")
+    drive_file_path_prefix = "/file/d/"
+
+    def __init__(self, option_strings: list[str], dest: str, nargs: Any = None, **kwargs: Any):
+        if nargs is not None:
+            raise ValueError("nargs not allowed")
+        super().__init__(option_strings, dest, **kwargs)
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | Sequence[Any] | None = None,
+    ) -> None:
+        if not isinstance(values, str):
+            raise ValueError("Invalid value type.")
+
+        # Either match file ID regex or try parsing URL
+        if self.drive_file_id_regex.match(values) is not None:
+            setattr(namespace, self.dest, values)
+            return
+
+        scheme, netloc, path, _query, _fragment = urllib.parse.urlsplit(values)
+        id_from_path = path.removeprefix(self.drive_file_path_prefix).split("/")[0]
+        if (
+            scheme == "https"
+            and netloc == "drive.google.com"
+            and path.startswith(self.drive_file_path_prefix)
+            and self.drive_file_id_regex.match(id_from_path) is not None
+        ):
+            setattr(namespace, self.dest, id_from_path)
+            return
+
+        raise ValueError("Argument is not a Google Drive file ID or Google Drive share URL.")
+
+
 def parse_cmdline_arguments() -> argparse.Namespace:
     """Parse the command line arguments.
 
@@ -883,7 +930,8 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_download_file_by_id.add_argument(
         "-i",
         "--file-id",
-        help="Find files by unique file id.",
+        help="Find files by unique file id (or Google Drive share URL containing the ID).",
+        action=FileIdOrUrlValidator,
         type=str,
         required=True,
     )
@@ -944,7 +992,8 @@ def parse_cmdline_arguments() -> argparse.Namespace:
     parser_move.add_argument(
         "-i",
         "--file-id",
-        help="File ID of the file or folder to move.",
+        help="File ID (or Google Drive share URL containing the ID) of the file or folder to move.",
+        action=FileIdOrUrlValidator,
         type=str,
         required=True,
     )
