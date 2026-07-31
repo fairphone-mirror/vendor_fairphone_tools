@@ -703,7 +703,7 @@ class FileIdOrUrlValidator(argparse.Action):
     arguments. If a share URL is posted, validate its format and extract the file ID from it.
     """
 
-    drive_file_id_regex = re.compile("^[a-zA-Z0-9_]+$")
+    drive_file_id_regex = re.compile("^[a-zA-Z0-9_-]+$")
     drive_file_path_prefix = "/file/d/"
 
     def __init__(self, option_strings: list[str], dest: str, nargs: Any = None, **kwargs: Any):
